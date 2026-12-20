@@ -349,9 +349,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
+name = "corridor-dex-adapter-soroswap"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "corridor-interfaces"
 version = "0.1.0"
 dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "corridor-price-guard"
+version = "0.1.0"
+dependencies = [
+ "corridor-interfaces",
+ "corridor-test-price-feed",
+ "proptest",
  "soroban-sdk",
 ]
 
@@ -361,6 +378,14 @@ version = "0.1.0"
 dependencies = [
  "corridor-interfaces",
  "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "corridor-test-price-feed"
+version = "0.1.0"
+dependencies = [
+ "corridor-interfaces",
  "soroban-sdk",
 ]
 

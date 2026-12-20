@@ -5,3 +5,4 @@ test_snapshots
 .env
 .env.*
 !.env.example
+/.corridor

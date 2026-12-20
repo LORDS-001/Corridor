@@ -278,7 +278,7 @@ fn swap_to_usdc(
 
     // Measure what arrived instead of trusting the adapter's return value.
     let before = usdc_token.balance(&me);
-    DexAdapterClient::new(env, &adapter).swap_exact_in(&me, asset, &usdc, &amount_in, &min_usdc);
+    DexAdapterClient::new(env, &adapter).swap_exact_in(&me, asset, &usdc, &amount_in);
     let out = usdc_token.balance(&me) - before;
     if out < min_usdc {
         panic_with_error!(env, Error::SlippageExceeded);

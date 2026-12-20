@@ -1,0 +1,182 @@
+// Shared testnet plumbing: accounts, contract calls and deployments.json.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import {
+  Keypair,
+  Networks,
+  type Transaction,
+  TransactionBuilder,
+  contract,
+  rpc,
+  type xdr,
+} from "@stellar/stellar-sdk";
+
+export const root = fileURLToPath(new URL("../../", import.meta.url));
+export const passphrase = Networks.TESTNET;
+export const rpcUrl = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
+export const server = new rpc.Server(rpcUrl);
+
+/** Contracts on testnet that Corridor uses but did not deploy. */
+export const external = {
+  usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  soroswapRouter: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+  cctpTransmitter: "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+  reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+  redstone: "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
+};
+
+/** One whole token in Stellar's 7 decimals. */
+export const ONE = 10_000_000n;
+
+// ---------- accounts ----------
+
+const keysFile = `${root}.corridor/keys.json`;
+
+/** Throwaway testnet accounts, created and funded on first use. */
+export async function accounts<N extends string>(...names: N[]): Promise<Record<N, Keypair>> {
+  const saved: Record<string, string> = existsSync(keysFile)
+    ? JSON.parse(readFileSync(keysFile, "utf8"))
+    : {};
+  const missing = names.filter((n) => !saved[n]);
+  await Promise.all(
+    missing.map(async (name) => {
+      const key = Keypair.random();
+      await server.fundAddress(key.publicKey());
+      saved[name] = key.secret();
+    }),
+  );
+  if (missing.length) {
+    mkdirSync(`${root}.corridor`, { recursive: true });
+    writeFileSync(keysFile, JSON.stringify(saved, null, 2), { mode: 0o600 });
+  }
+  return Object.fromEntries(names.map((n) => [n, Keypair.fromSecret(saved[n])])) as Record<
+    N,
+    Keypair
+  >;
+}
+
+// ---------- transactions ----------
+
+/** Signs, submits and waits. Resolves for failed transactions too. */
+export async function submit(tx: Transaction, signer: Keypair) {
+  tx.sign(signer);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status !== "PENDING") {
+    throw new Error(`transaction ${sent.hash} was not accepted: ${sent.status}`);
+  }
+  const result = await server.pollTransaction(sent.hash, { attempts: 40 });
+  if (result.status === "NOT_FOUND") throw new Error(`transaction ${sent.hash} never landed`);
+  return { hash: sent.hash, result };
+}
+
+/** Submits operations from `signer` in one transaction and requires success. */
+export async function send(signer: Keypair, ...operations: xdr.Operation[]) {
+  const source = await server.getAccount(signer.publicKey());
+  const builder = new TransactionBuilder(source, {
+    fee: "100000",
+    networkPassphrase: passphrase,
+  }).setTimeout(300);
+  for (const op of operations) builder.addOperation(op);
+  let tx = builder.build();
+  if (operations[0].body.type === "invokeHostFunction") tx = await server.prepareTransaction(tx);
+  const { hash, result } = await submit(tx, signer);
+  if (result.status !== "SUCCESS") throw new Error(`transaction ${hash} failed`);
+  return { hash, result };
+}
+
+// ---------- contracts ----------
+
+export type Client = contract.Client;
+
+export function signing(signer: Keypair) {
+  return {
+    publicKey: signer.publicKey(),
+    networkPassphrase: passphrase,
+    rpcUrl,
+    ...contract.basicNodeSigner(signer, passphrase),
+  };
+}
+
+export function connect(contractId: string, signer: Keypair): Promise<Client> {
+  return contract.Client.from({ contractId, ...signing(signer) });
+}
+
+type Args = Record<string, unknown>;
+
+export async function read<T>(client: Client, method: string, args: Args): Promise<T> {
+  return (await contract.Client.invoke<T>(client, method, args)).result;
+}
+
+export const contractExists = (id: string) =>
+  server.getContractInstance(id).then(
+    () => true,
+    () => false,
+  );
+
+/** Calls a contract function in a transaction and requires success. */
+export async function call<T = unknown>(client: Client, method: string, args: Args) {
+  const tx = await contract.Client.invoke<T>(client, method, args);
+  const sent = await tx.signAndSend({ force: true });
+  const hash = sent.sendTransactionResponse!.hash;
+  if (sent.getTransactionResponse?.status !== "SUCCESS") {
+    throw new Error(`${method} failed in transaction ${hash}`);
+  }
+  return { hash, value: sent.result };
+}
+
+/** A call that simulates successfully now, kept unsigned to submit later. */
+export async function prepare(client: Client, method: string, args: Args): Promise<Transaction> {
+  const tx = await contract.Client.invoke(client, method, args);
+  void tx.simulationData; // throws if the simulation failed
+  return tx.built!;
+}
+
+// ---------- deployments.json ----------
+
+export interface Deployment {
+  network: "testnet";
+  contracts: Record<string, { id: string; wasmHash: string; testOnly?: true }>;
+  coins: Record<string, { asset: string; contract: string; testOnly: true }>;
+  external: typeof external;
+  transactions: { step: string; hash: string }[];
+  attacks: { id: string; attack: string; error: string; code: number; hash: string }[];
+}
+
+const deploymentsFile = `${root}deployments.json`;
+
+export const loadDeployment = (): Deployment => JSON.parse(readFileSync(deploymentsFile, "utf8"));
+
+export const saveDeployment = (d: Deployment) =>
+  writeFileSync(deploymentsFile, `${JSON.stringify(d, null, 2)}\n`);
+
+export const explorer = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+
+// ---------- Corridor requests ----------
+
+/** Creates a request for `usdc` (7 decimals) that stays open for `seconds`. */
+export async function createRequest(
+  router: Client,
+  payee: Keypair,
+  anchor: string,
+  usdc: bigint,
+  seconds = 3_600,
+) {
+  const now = Math.floor(Date.now() / 1_000);
+  return call<Uint8Array>(router, "create_request", {
+    payee: payee.publicKey(),
+    input: {
+      fiat_code: "USD",
+      fiat_amount: 857n,
+      fiat_floor: 848n,
+      usdc_required: usdc,
+      anchor,
+      quote_hash: new Uint8Array(32),
+      quote_expires: BigInt(now + Math.min(seconds, 600)),
+      request_expires: BigInt(now + seconds),
+      max_slippage_bps: 100,
+    },
+  });
+}
+
+export const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");

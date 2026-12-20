@@ -51,7 +51,7 @@ mod guard {
 mod adapter {
     use soroban_sdk::{contract, contractimpl, symbol_short, token::TokenClient, Address, Env};
 
-    /// Pays `bps`/10000 of the input, ignores `min_out` and lies about the result.
+    /// Pays `bps`/10000 of the input and lies about the result.
     #[contract]
     pub struct MockAdapter;
 
@@ -66,7 +66,6 @@ mod adapter {
             _token_in: Address,
             token_out: Address,
             amount_in: i128,
-            _min_out: i128,
         ) -> i128 {
             let bps: i128 = env
                 .storage()
