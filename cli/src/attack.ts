@@ -7,12 +7,17 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   Asset,
+  Contract,
+  SorobanDataBuilder,
   StrKey,
   type Transaction,
   TransactionBuilder,
+  nativeToScVal,
   type rpc,
   scValToNative,
+  xdr,
 } from "@stellar/stellar-sdk";
+import { type Attested, MINT_RECIPIENT, attested, nonceOf, sources } from "./cctp.ts";
 import {
   ONE,
   accounts,
@@ -89,6 +94,41 @@ function edit(tx: Transaction, from: string, to: string): Transaction {
 }
 const i128 = (v: bigint) => v.toString(16).padStart(32, "0");
 const contractKey = (id: string) => hex(StrKey.decodeContract(id));
+
+/**
+ * A `settle_cctp` call that fails from the start, so it cannot be simulated.
+ * Lists by hand the storage the router reads before it refuses the message.
+ */
+async function forceSettle({ message, attestation }: Attested): Promise<Transaction> {
+  const router = new Contract(routerId);
+  const code = xdr.LedgerKey.contractCode(
+    new xdr.LedgerKeyContractCode({ hash: Buffer.from(d.contracts.router.wasmHash, "hex") }),
+  );
+  const used = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: router.address().toScAddress(),
+      key: xdr.ScVal.scvVec([
+        nativeToScVal("CctpUsed", { type: "symbol" }),
+        nativeToScVal(nonceOf(message)),
+      ]),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  const source = await server.getAccount(payer.publicKey());
+  return new TransactionBuilder(source, { fee: "100000", networkPassphrase: passphrase })
+    .addOperation(
+      router.call("settle_cctp", nativeToScVal(message), nativeToScVal(attestation)),
+    )
+    .setSorobanData(
+      new SorobanDataBuilder()
+        .setReadOnly([router.getFootprint(), code, used])
+        .setResources(20_000_000, 100_000, 0)
+        .setResourceFee(ONE / 5n)
+        .build(),
+    )
+    .setTimeout(300)
+    .build();
+}
 
 async function ledgerTimeAfter(unixSeconds: number) {
   while (Number((await server.getLatestLedger()).closeTime) <= unixSeconds) await sleep(1_000);
@@ -182,6 +222,21 @@ const xlm = Asset.native().contractId(passphrase);
 tx = await prepare(asPayer, "pay", payment(open, coin, coinAmount));
 tx = edit(tx, contractKey(coin), contractKey(xlm));
 await blocked("A9", "Pay with a coin that is not allowed", "AssetNotAllowed", tx);
+
+// Both use a real payment that already settled, recorded by crosschain.ts.
+const settled = d.cctp?.find((p) => p.outcome === "settled");
+if (!settled) throw new Error("run crosschain.ts first, A10 and A11 need a settled payment");
+const { domain } = sources[settled.source as keyof typeof sources];
+const original = (await attested(domain, settled.burn))?.[0];
+if (!original) throw new Error(`Circle no longer serves the message of ${settled.burn}`);
+await blocked("A10", "Replay a CCTP payment", "MessageUsed", await forceSettle(original));
+
+const redirected = Buffer.from(original.message);
+StrKey.decodeContract(d.contracts.priceGuard.id).forEach((byte, i) => {
+  redirected[MINT_RECIPIENT + i] = byte;
+});
+tx = await forceSettle({ ...original, message: redirected });
+await blocked("A11", "Settle with CCTP money sent elsewhere", "WrongRecipient", tx);
 
 tx = edit(await prepare(asPayer, "expire", { id: expired }), hex(expired), hex(open));
 await blocked("A12", "Expire an open request early", "NotExpired", tx);

@@ -10,6 +10,7 @@ import {
   rpc,
   type xdr,
 } from "@stellar/stellar-sdk";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
 export const passphrase = Networks.TESTNET;
@@ -22,6 +23,7 @@ export const external = {
   usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   soroswapRouter: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
   cctpTransmitter: "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+  cctpMinter: "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
   reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
   redstone: "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
 };
@@ -33,11 +35,27 @@ export const ONE = 10_000_000n;
 
 const keysFile = `${root}.corridor/keys.json`;
 
+const loadKeys = (): Record<string, string> =>
+  existsSync(keysFile) ? JSON.parse(readFileSync(keysFile, "utf8")) : {};
+
+function saveKeys(keys: Record<string, string>) {
+  mkdirSync(`${root}.corridor`, { recursive: true });
+  writeFileSync(keysFile, JSON.stringify(keys, null, 2), { mode: 0o600 });
+}
+
+/** The demo payer's throwaway wallet on EVM testnets. */
+export function evmAccount() {
+  const keys = loadKeys();
+  if (!keys.evm) {
+    keys.evm = generatePrivateKey();
+    saveKeys(keys);
+  }
+  return privateKeyToAccount(keys.evm as `0x${string}`);
+}
+
 /** Throwaway testnet accounts, created and funded on first use. */
 export async function accounts<N extends string>(...names: N[]): Promise<Record<N, Keypair>> {
-  const saved: Record<string, string> = existsSync(keysFile)
-    ? JSON.parse(readFileSync(keysFile, "utf8"))
-    : {};
+  const saved = loadKeys();
   const missing = names.filter((n) => !saved[n]);
   await Promise.all(
     missing.map(async (name) => {
@@ -46,10 +64,7 @@ export async function accounts<N extends string>(...names: N[]): Promise<Record<
       saved[name] = key.secret();
     }),
   );
-  if (missing.length) {
-    mkdirSync(`${root}.corridor`, { recursive: true });
-    writeFileSync(keysFile, JSON.stringify(saved, null, 2), { mode: 0o600 });
-  }
+  if (missing.length) saveKeys(saved);
   return Object.fromEntries(names.map((n) => [n, Keypair.fromSecret(saved[n])])) as Record<
     N,
     Keypair
@@ -125,6 +140,20 @@ export async function call<T = unknown>(client: Client, method: string, args: Ar
   return { hash, value: sent.result };
 }
 
+/** The contract error a call would fail with now, or undefined if it would work. */
+export async function simulationError(
+  client: Client,
+  method: string,
+  args: Args,
+): Promise<string | undefined> {
+  const tx = await contract.Client.invoke(client, method, args);
+  const simulation = tx.simulation!;
+  if (!rpc.Api.isSimulationError(simulation)) return undefined;
+  const code = /^HostError: Error\(Contract, #(\d+)\)/.exec(simulation.error)?.[1];
+  const known = client.spec.errorCases().find((e) => e.value === Number(code));
+  return known?.name.toString() ?? simulation.error.split("\n")[0];
+}
+
 /** A call that simulates successfully now, kept unsigned to submit later. */
 export async function prepare(client: Client, method: string, args: Args): Promise<Transaction> {
   const tx = await contract.Client.invoke(client, method, args);
@@ -140,6 +169,8 @@ export interface Deployment {
   coins: Record<string, { asset: string; contract: string; testOnly: true }>;
   external: typeof external;
   transactions: { step: string; hash: string }[];
+  /** Payments that arrived from other chains. `burn` is on `source`. */
+  cctp?: { source: string; outcome: string; request: string; burn: string; relay: string }[];
   attacks: { id: string; attack: string; error: string; code: number; hash: string }[];
 }
 
@@ -148,7 +179,7 @@ const deploymentsFile = `${root}deployments.json`;
 export const loadDeployment = (): Deployment => JSON.parse(readFileSync(deploymentsFile, "utf8"));
 
 export const saveDeployment = (d: Deployment) =>
-  writeFileSync(deploymentsFile, `${JSON.stringify(d, null, 2)}\n`);
+  writeFileSync(deploymentsFile, `${JSON.stringify({ ...d, external }, null, 2)}\n`);
 
 export const explorer = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 

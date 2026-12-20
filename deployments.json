@@ -41,6 +41,7 @@
     "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
     "soroswapRouter": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
     "cctpTransmitter": "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
+    "cctpMinter": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
     "reflector": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
     "redstone": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3"
   },
@@ -152,77 +153,121 @@
       "attack": "Pay with a coin trading at $0.95",
       "error": "PegBroken",
       "code": 101,
-      "hash": "f41d48b3e5ae1699db3da8c8f957570bca5803575d0e2eae6646aecb66e345ea"
+      "hash": "b5b93f9ef982334ff1a16b07f7895b3ef72cfa55d24f1380a71bfbe24e4824a9"
     },
     {
       "id": "A2",
       "attack": "Pay while an oracle price is stale",
       "error": "StaleOracle",
       "code": 102,
-      "hash": "1e284cf2b9834f27d77db1c6924a3d684d2858d59c30501fe20b58406e8178a6"
+      "hash": "41a02ff750285a779f3fb302814a46c00a35298dd4264746f9cd12102a993a20"
     },
     {
       "id": "A3",
       "attack": "Pay while the oracles disagree",
       "error": "QuorumFailed",
       "code": 103,
-      "hash": "42bfe57f3baf3908d4641c0528c0e4e72262f5a01dcd408d8292cba8d55a1585"
+      "hash": "797d690d22e6e49861155dd178e693dedfd25f5df6b184138e97e6f8bc23cc2f"
     },
     {
       "id": "A4",
       "attack": "Pay through a manipulated pool",
       "error": "RateDeviation",
       "code": 104,
-      "hash": "2970c4744b830311ad83e6bac9dee4d4c82a687ad2ce5a180c6897a0553d0ab9"
+      "hash": "99ee79a58cba430ea0bccf46637dc96e8bd686723f6d46e3d836bb176753aa20"
     },
     {
       "id": "A5",
       "attack": "Take a swap below the payer's minimum",
       "error": "SlippageExceeded",
       "code": 10,
-      "hash": "8e8538babec8d068650bb788a45b09407658f0f0baff2795db55f073c03cc737"
+      "hash": "f8b3e164fc2974e3f4bac34d5d85dcf58974c53385985fe70f653a767752a42b"
     },
     {
       "id": "A6",
       "attack": "Pay after the deadline",
       "error": "RequestExpired",
       "code": 5,
-      "hash": "ad2662c05669c17a378d6957d161d2bb767d7a2d7b98965c27fbd53aebc61d06"
+      "hash": "841bf91d0cfc59afcd9a1dbc79e3fa0ec47c9c1c16e56c1ab088c5c3f3cfd7f8"
     },
     {
       "id": "A7",
       "attack": "Pay a request that is already paid",
       "error": "NotOpen",
       "code": 7,
-      "hash": "71cc95c6507d1cf8c6ec3dac9ac748e0fa3e46b9f4ff4ec5731ac8c2f66fd105"
+      "hash": "1aa6e18e346c3727c9b700c66a2ff96c7937fde2a41d9df3c1e1e35716b4e520"
     },
     {
       "id": "A8",
       "attack": "Underpay by the smallest possible unit",
       "error": "InsufficientPayment",
       "code": 9,
-      "hash": "b297b3096936d17b78b027da2a85bf30065487d6608df9b68264980ee18a9835"
+      "hash": "185a778412e4241de43cd054d0da4d4c6a4dc972cd35b298232ff6045fa41679"
     },
     {
       "id": "A9",
       "attack": "Pay with a coin that is not allowed",
       "error": "AssetNotAllowed",
       "code": 8,
-      "hash": "44c51c4cd881d82d5cef72f664e9366a42bb759d4f471c0c3825c573a6c63629"
+      "hash": "72a3f51bb5152e663212a95f11b203196bf032ed01da44d6d781943f0322a104"
+    },
+    {
+      "id": "A10",
+      "attack": "Replay a CCTP payment",
+      "error": "MessageUsed",
+      "code": 11,
+      "hash": "2342ff26c8acff8d821270a2d48b8aa1ca2a6a2a287b0c428628e46158bf68a3"
+    },
+    {
+      "id": "A11",
+      "attack": "Settle with CCTP money sent elsewhere",
+      "error": "WrongRecipient",
+      "code": 12,
+      "hash": "60e04bb93d5b2aafd1aaa8d08c65118831be130996e32844ec6d359a58c43865"
     },
     {
       "id": "A12",
       "attack": "Expire an open request early",
       "error": "NotExpired",
       "code": 6,
-      "hash": "4328f9b566d0e293e05fbb53330563a67dde521513af94d0c8b45be6274a8234"
+      "hash": "2ada70d6485c6379801b1d4377bbbdfdbec1e48e20edd7ff13309a3e93e1f93e"
     },
     {
       "id": "A13",
       "attack": "Pay while the router is paused",
       "error": "Paused",
       "code": 1,
-      "hash": "386e62a455bded41246ef8e7e81878987649c734769c87a7cca32feb6b869669"
+      "hash": "16d90ee2624ca1de5fe9662fd1b98c0f74798383b5cef0731ec323032498e511"
+    }
+  ],
+  "cctp": [
+    {
+      "source": "arc",
+      "outcome": "settled",
+      "request": "29731e54cb706d58f182d93350b15b47aefa394aff4a0fbbe0b5140b818635c6",
+      "burn": "0x564d0f3384743119c9762d83813a27492a31f15b4e420144efefc66bef331805",
+      "relay": "a2bd746c0e82e00682f3291c4008283d93e09bcccb6dbf4a50ea2daac2a7e2f8"
+    },
+    {
+      "source": "arc",
+      "outcome": "refunded",
+      "request": "47a98c9468615f2e486c35e58d839b444e62c9c53a68b43bfb56f42830a654e1",
+      "burn": "0xc7bbf4a60101251b94b0b579f96d876e3d5b7ac0787d8b79ef53187a78695f32",
+      "relay": "25096ad8628b7b841d2594cd098943b052f8c65471a5bb7812766853113eb22d"
+    },
+    {
+      "source": "base",
+      "outcome": "settled",
+      "request": "206393a6e9fcf4c0ab6b2d2be326f6f3382cfbd9761a8209ce9e03ff7fcad660",
+      "burn": "0x89ca5309993f463efb12fecc89b2dc0bbf4d6779c4021117792b084337e6d392",
+      "relay": "4bfe6f07207b1928ec1fba419b960f1a77c46e315390e84dfd8eac69cd3b0fc4"
+    },
+    {
+      "source": "base",
+      "outcome": "refunded",
+      "request": "7d7c71cac729b887e72101b47d348fd180e004aa74aaa78757459a5607600ca2",
+      "burn": "0xf9baf17975c24b728d38a03ea93805f751964374434111d70bbf395e98f0e1e3",
+      "relay": "200198e08d2d7fe37a272f1aad679bcec047eda6473fbe4d2f2ec29cacb0df8f"
     }
   ]
 }

@@ -3,15 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "check": "tsc",
+    "test": "node --test test/*.test.ts",
     "deploy": "node src/deploy.ts",
     "demo": "node src/demo.ts",
-    "attack": "node src/attack.ts"
+    "attack": "node src/attack.ts",
+    "fund": "node src/fund.ts",
+    "crosschain": "node src/crosschain.ts",
+    "relay": "node src/relay.ts"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "viem": "2.58.14"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

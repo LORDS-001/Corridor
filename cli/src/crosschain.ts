@@ -1,0 +1,72 @@
+// Pays two Corridor requests from another chain and records both in
+// deployments.json. The first settles. The second request is cancelled while
+// the money is in transit, so the payer gets it back on Stellar.
+//
+//   node src/crosschain.ts [base|ethereum|arc]
+import { burnForRequest, sourceArg, sources } from "./cctp.ts";
+import { finishBurn } from "./relay.ts";
+import {
+  ONE,
+  accounts,
+  call,
+  connect,
+  createRequest,
+  evmAccount,
+  explorer,
+  external,
+  hex,
+  loadDeployment,
+  read,
+  saveDeployment,
+} from "./stellar.ts";
+
+const name = sourceArg();
+const source = sources[name];
+const d = loadDeployment();
+const routerId = d.contracts.router.id;
+const { admin, payee, payer, relayer } = await accounts("admin", "payee", "payer", "relayer");
+const [asPayee, asRelayer, usdc] = await Promise.all([
+  connect(routerId, payee),
+  connect(routerId, relayer),
+  connect(external.usdc, payer),
+]);
+const balance = (id: string) => read<bigint>(usdc, "balance", { id });
+const asked = ONE;
+
+async function pay(cancelInTransit: boolean) {
+  const { value: requestId } = await createRequest(asPayee, payee, admin.publicKey(), asked);
+  const before = await Promise.all([payee, payer].map((k) => balance(k.publicKey())));
+  const started = Date.now();
+  const burn = await burnForRequest(source, evmAccount(), {
+    router: routerId,
+    requestId,
+    required: asked,
+    refundTo: payer.publicKey(),
+  });
+  console.log(`Burned on ${source.chain.name}: ${source.chain.blockExplorers.default.url}/tx/${burn}`);
+  if (cancelInTransit) await call(asPayee, "cancel", { id: requestId });
+
+  const { outcome, hash } = await finishBurn(asRelayer, name, burn);
+  const seconds = Math.round((Date.now() - started) / 1_000);
+  const after = await Promise.all([payee, payer].map((k) => balance(k.publicKey())));
+  const [toPayee, toPayer] = after.map((b, i) => b - before[i]);
+  const stuck = await balance(routerId);
+  console.log(`  ${outcome} after ${seconds}s: payee +${toPayee}, payer +${toPayer}`);
+  if (
+    !hash ||
+    stuck !== 0n ||
+    outcome !== (cancelInTransit ? "refunded" : "settled") ||
+    toPayee !== (cancelInTransit ? 0n : asked) ||
+    (cancelInTransit && toPayer < asked)
+  ) {
+    throw new Error(`unexpected result, router holds ${stuck}`);
+  }
+  console.log(`  ${explorer(hash)}`);
+
+  d.cctp = (d.cctp ?? []).filter((p) => p.source !== name || p.outcome !== outcome);
+  d.cctp.push({ source: name, outcome, request: hex(requestId), burn, relay: hash });
+  saveDeployment(d);
+}
+
+await pay(false);
+await pay(true);

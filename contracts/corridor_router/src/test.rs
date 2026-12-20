@@ -564,6 +564,32 @@ fn cctp_with_a_bad_attestation_changes_nothing() {
     assert_eq!(s.settle(&m), None); // the nonce was not used up
 }
 
+/// A payment from Base Sepolia that settled on testnet, as Circle signed it
+/// (Stellar transaction 4bfe6f07207b1928ec1fba419b960f1a77c46e315390e84dfd8eac69cd3b0fc4).
+#[test]
+fn a_real_circle_message_parses() {
+    let env = new_env();
+    let hex = include_str!("../testdata/base_sepolia_message.hex").trim();
+    let raw: std::vec::Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect();
+    let m = cctp::parse(&env, &Bytes::from_slice(&env, &raw)).unwrap();
+
+    let router = Address::from_str(
+        &env,
+        "CDSTC3CA7R32BB7A777OHGW7IMNTCVX4OKOBRTQR37JM66UA6QK4TSEX",
+    );
+    let payer = Address::from_str(
+        &env,
+        "GBRTEPBCNPY24JQ2J6YKRNIF63GWHCHYZGPQ2EQO6JQT3HQEEKQXQC5Z",
+    );
+    assert!(cctp::is_contract(&router, &m.mint_recipient));
+    assert_eq!((m.source_domain, m.refund_to), (BASE_DOMAIN, payer));
+    assert_eq!(m.request_id.to_array()[..4], [0x20, 0x63, 0x93, 0xa6]);
+    assert_eq!(m.nonce.to_array()[..4], [0x20, 0x0a, 0x04, 0x45]);
+}
+
 #[test]
 fn malformed_cctp_messages_are_rejected() {
     let s = setup();
