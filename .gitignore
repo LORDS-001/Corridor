@@ -1,0 +1,7 @@
+/target
+/.tools
+node_modules
+test_snapshots
+.env
+.env.*
+!.env.example
