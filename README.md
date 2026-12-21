@@ -167,6 +167,9 @@ npm run attack          # the attack lab, live
 npm run verify          # check your own record
 ```
 
+The [From scratch](https://github.com/LORDS-001/Corridor/actions/workflows/from-scratch.yml) workflow
+does all of this on a clean machine with new keys, then pays through a browser and cashes out.
+
 Every key these create is a throwaway testnet key, kept in `.corridor/`. The demo pays from Arc,
 where USDC is also the gas, and sends itself what it needs. Paying from Base needs a little
 testnet ETH in the demo wallet.
