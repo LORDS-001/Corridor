@@ -91,12 +91,20 @@ const HOOK_PREFIX = `0x${Buffer.from(HOOK_TAG).toString("hex")}`;
 const BLOCK_RANGE = 200n;
 const POLL_MS = 5_000;
 const MAX_DELAY_MS = 10 * 60_000;
+/** Circle signs within minutes. A hash it has not seen after this long is not a burn. */
+const GIVE_UP_MS = 2 * 86_400_000;
+
+/** When to ask Circle again about a burn queued `age` ago, or undefined to stop asking. */
+export const nextLook = (age: number) =>
+  age > GIVE_UP_MS ? undefined : Math.min(Math.max(POLL_MS, age / 10), MAX_DELAY_MS);
 
 interface Pending {
   source: SourceName;
   burnTx: string;
   attempts: number;
   retryAt: number;
+  /** When it was queued. */
+  since?: number;
 }
 interface State {
   router: string;
@@ -135,7 +143,7 @@ export class Relayer {
   /** Queues a burn. Safe to call twice: a finished one is "already done". */
   add(source: SourceName, burnTx: string) {
     if (this.#state.pending.some((p) => p.burnTx === burnTx)) return;
-    this.#state.pending.push({ source, burnTx, attempts: 0, retryAt: 0 });
+    this.#state.pending.push({ source, burnTx, attempts: 0, retryAt: 0, since: Date.now() });
     this.#save();
   }
 
@@ -195,7 +203,13 @@ export class Relayer {
 
   async #advance(p: Pending) {
     const messages = await attested(sources[p.source].domain, p.burnTx);
-    if (!messages) return;
+    if (!messages) {
+      p.since ??= Date.now();
+      const wait = nextLook(Date.now() - p.since);
+      if (wait === undefined) this.#drop(p);
+      else p.retryAt = Date.now() + wait;
+      return;
+    }
     for (const message of messages.filter((m) => isAddressedTo(m.message, this.#state.router))) {
       const result = await relay(this.#router, message);
       const link = result.hash ? ` in ${explorer(result.hash)}` : "";
@@ -203,6 +217,10 @@ export class Relayer {
       const request = requestOf(message.message);
       this.#listener.relayed?.({ source: p.source, burnTx: p.burnTx, request }, result);
     }
+    this.#drop(p);
+  }
+
+  #drop(p: Pending) {
     this.#state.pending = this.#state.pending.filter((other) => other !== p);
     this.#save();
   }

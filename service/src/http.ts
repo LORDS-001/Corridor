@@ -1,6 +1,12 @@
 // The REST API. Holds no secrets of payers or payees: it quotes, reports
 // progress, and starts payouts that the chain itself limits.
-import { createServer, type IncomingMessage, type Server, STATUS_CODES } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+  STATUS_CODES,
+} from "node:http";
 
 const MAX_BODY = 10_000;
 
@@ -35,9 +41,22 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
   throw new BadRequest("The body must be a JSON object");
 }
 
+export interface ServeOptions {
+  /** Answers every path outside /v1. */
+  app?(request: IncomingMessage, response: ServerResponse, path: string): void;
+  /** Whether a client may make another call. Calls that reach the anchor or the ledger cost more. */
+  allow?(client: string, cost: number): boolean;
+  /** The header in which the proxy in front of us puts the visitor's address. */
+  clientHeader?: string;
+}
+
+const costOf = (method: string | undefined, path: string) =>
+  method === "POST" ? 10 : path === "/v1/quotes" ? 5 : 1;
+
 export function serve(
   routes: Route[],
   log: (event: string, fields: Record<string, unknown>) => void,
+  { app, allow, clientHeader }: ServeOptions = {},
 ): Server {
   return createServer(async (request, response) => {
     const started = Date.now();
@@ -53,16 +72,25 @@ export function serve(
       response.end(body === undefined ? undefined : JSON.stringify(body));
       log("http", { method: request.method, path: url.pathname, status, ms: Date.now() - started });
     };
+    const { pathname } = url;
+    if (app && !pathname.startsWith("/v1/") && /^(GET|HEAD)$/.test(request.method ?? "")) {
+      return app(request, response, pathname);
+    }
     if (request.method === "OPTIONS") return answer(204);
     try {
-      const matching = routes.filter(([, path]) => path.test(url.pathname));
+      const named = clientHeader && request.headers[clientHeader];
+      const client = String(named || request.socket.remoteAddress);
+      if (allow && !allow(client, costOf(request.method, pathname))) {
+        throw new BadRequest("Too many requests. Wait a minute and try again.", 429);
+      }
+      const matching = routes.filter(([, path]) => path.test(pathname));
       const route = matching.find(([method]) => method === request.method);
       if (!route) {
         const status = matching.length ? 405 : 404;
         throw new BadRequest(STATUS_CODES[status]!, status);
       }
       const body = request.method === "POST" ? await readBody(request) : {};
-      const params = route[1].exec(url.pathname)!.slice(1);
+      const params = route[1].exec(pathname)!.slice(1);
       answer(200, await route[2]({ params, query: url.searchParams, body }));
     } catch (e) {
       const known = e instanceof BadRequest;

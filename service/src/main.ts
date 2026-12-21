@@ -5,6 +5,7 @@
 // nothing else, so taking over this service cannot redirect money.
 import "./env.ts";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { type Quote as AnchorQuote, firmQuote, HOME, signIn } from "@corridor/cli/anchor.ts";
 import {
   cashOut,
@@ -30,7 +31,9 @@ import {
 import { Corridor, fromHex, type PaymentRequest, type Progress, type Quote } from "@corridor/sdk";
 import { isSource, type SourceName, sources } from "@corridor/sdk/cctp";
 import { StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { files } from "./files.ts";
 import { BadRequest, type Call, type Route, serve } from "./http.ts";
+import { limiter } from "./limit.ts";
 import { Payouts } from "./payouts.ts";
 import { Sponsor } from "./sponsor.ts";
 
@@ -295,6 +298,12 @@ const routes: Route[] = [
   ["POST", new RegExp(`${REQUEST}/burn$`), reportBurn],
 ];
 
-serve(routes, log).listen(PORT, () => log("listening", { port: PORT, router: corridor.router }));
+serve(routes, log, {
+  app: files(fileURLToPath(new URL("../../web/dist", import.meta.url))),
+  allow: limiter(300),
+  clientHeader: process.env.CLIENT_IP_HEADER,
+}).listen(PORT, () => log("listening", { port: PORT, router: corridor.router }));
+// In a container nothing else stops us. Records are written in one go, so this is safe.
+process.on("SIGTERM", () => process.exit(0));
 payouts.resume();
 await Promise.all([watchPayments(), relayer.run()]);

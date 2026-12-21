@@ -1,0 +1,16 @@
+# Only what the image needs. Above all, never .corridor, which holds keys.
+*
+!package.json
+!package-lock.json
+!deployments.json
+!sdk
+!cli
+!service
+!web
+**/node_modules
+**/dist
+**/test
+**/e2e
+**/test-results
+**/playwright-report
+**/.env*

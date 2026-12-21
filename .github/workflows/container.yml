@@ -1,0 +1,53 @@
+# Builds the image that runs the public app, uses it as a visitor would, and
+# publishes it.
+name: Container
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: container
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: ghcr.io/lords-001/corridor
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: docker build --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" --build-arg SITE_URL=${{ vars.SITE_URL }} -t $IMAGE .
+      - name: No key is in the image
+        run: |
+          docker run --rm $IMAGE sh -c 'test -z "$(ls -A .corridor)" && ! find / -name keys.json -not -path "/proc/*" 2>/dev/null | grep .'
+      - run: |
+          docker run -d --name corridor -p 8787:8787 -v corridor:/app/.corridor $IMAGE
+          timeout 90 bash -c 'until curl -sf localhost:8787/v1/health; do sleep 2; done'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      # Real requests, payments and payouts through the container.
+      - run: npm run e2e -w web
+        env: { E2E_LIVE: 1, E2E_URL: "http://localhost:8787" }
+      - name: Keys and records survive a restart
+        run: |
+          before=$(curl -sf localhost:8787/v1/config)
+          docker restart corridor
+          timeout 90 bash -c 'until curl -sf localhost:8787/v1/health; do sleep 2; done'
+          test "$before" = "$(curl -sf localhost:8787/v1/config)"
+      - if: failure()
+        run: docker logs corridor || true
+      - run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker tag $IMAGE $IMAGE:${{ github.sha }}
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
