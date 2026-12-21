@@ -1,5 +1,4 @@
-# Builds the image that runs the public app, uses it as a visitor would, and
-# publishes it.
+# Builds the image that runs the public app, and uses it as a visitor would.
 name: Container
 
 on:
@@ -9,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: container
@@ -20,12 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      IMAGE: ghcr.io/lords-001/corridor
+      IMAGE: corridor
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
-      - run: docker build --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" --build-arg SITE_URL=${{ vars.SITE_URL }} -t $IMAGE .
+      - run: docker build -t $IMAGE .
       - name: No key is in the image
         run: |
           docker run --rm $IMAGE sh -c 'test -z "$(ls -A .corridor)" && ! find / -name keys.json -not -path "/proc/*" 2>/dev/null | grep .'
@@ -46,8 +44,3 @@ jobs:
           test "$before" = "$(curl -sf localhost:8787/v1/config)"
       - if: failure()
         run: docker logs corridor || true
-      - run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          docker tag $IMAGE $IMAGE:${{ github.sha }}
-          docker push $IMAGE:${{ github.sha }}
-          docker push $IMAGE:latest

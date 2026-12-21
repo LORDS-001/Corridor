@@ -1,7 +1,7 @@
 # The app and the service at one address. It makes its own testnet keys on first
 # start and keeps them, with its records, in /app/.corridor. Mount a volume there.
 #
-#   docker run -p 8787:8787 -v corridor:/app/.corridor ghcr.io/lords-001/corridor
+#   docker build -t corridor . && docker run -p 8787:8787 -v corridor:/app/.corridor corridor
 FROM node:22-slim AS packages
 WORKDIR /app
 COPY package.json package-lock.json ./
