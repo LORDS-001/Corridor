@@ -1,0 +1,108 @@
+# Architecture
+
+How Corridor turns "I want 500 USD in my bank" into a payment link, and what each part is trusted
+with. For setup, see the [README](README.md).
+
+## The parts
+
+| Part                                               | Runs      | Does                                                | Holds                         |
+| -------------------------------------------------- | --------- | --------------------------------------------------- | ----------------------------- |
+| [Router](contracts/corridor_router)                | On-chain  | Requests, payments, refunds, receipts               | No money between transactions |
+| [Price guard](contracts/price_guard)               | On-chain  | Is this coin worth a dollar? Was the swap fair?     | Oracle settings               |
+| [Exchange adapter](contracts/dex_adapter_soroswap) | On-chain  | Swaps through Soroswap                              | Nothing                       |
+| [Payee account](contracts/payee_account)           | On-chain  | Smart account the payee's wallet owns               | The payee's USDC              |
+| [Cash-out policy](contracts/cashout_policy)        | On-chain  | Limits what Corridor's key can do with that account | Used requests                 |
+| [Service](service)                                 | Off-chain | Anchor quotes, payouts, relays Circle's messages    | The cash-out key              |
+| [SDK](sdk) and [app](web)                          | Browser   | Build transactions, read the ledger                 | Nothing                       |
+
+## A payment, step by step
+
+1. **Quote.** The service asks the anchor for a firm quote (SEP-38) that lands the exact amount.
+   The answer says how much USDC that takes.
+2. **Request.** The payee signs `create_request`. Target, floor, USDC amount, anchor, quote hash
+   and deadline are now on the ledger and cannot change.
+3. **Payment on Stellar.** The payer signs one `pay` call. The router pulls the coin. If it is not
+   USDC, the router checks its peg, swaps it, and checks the swap against the oracle price. Then
+   it pays the payee exactly the USDC asked for and returns the rest.
+4. **Or from another chain.** The payer burns USDC through Circle's CCTP. The burn carries the
+   request ID and a refund address. Once Circle signs it, anyone can submit the message to
+   `settle_cctp`. The service does this within seconds.
+5. **Payout.** The service sees the `paid` event. If the quote has expired it gets a new one and
+   compares it with the floor. If the floor still holds, the payee's account sends the USDC to the
+   anchor. If not, the request is marked held and the USDC stays with the payee.
+
+### Request states
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open
+  Open --> Paid: pay / settle_cctp
+  Open --> Cancelled: payee
+  Open --> Expired: anyone, after the deadline
+  Paid --> CashedOut: payout sent
+  Paid --> Held: rate below the floor
+  Held --> CashedOut: payout sent later
+```
+
+## Decisions that matter
+
+**The router measures, it does not trust.** It reads its own USDC balance before and after a swap.
+What an exchange claims to have paid does not count.
+
+**The router is the only one who can redeem a cross-chain transfer.** Each burn names the router
+as both the recipient and the only allowed caller. So USDC cannot be minted without the same
+transaction settling the request or refunding the payer. A payment that arrives late, twice or too
+small is refunded. Replays fail twice: in Circle's contract and in ours.
+
+**A refund does not need our service.** `refund_cctp` is open to anyone with the signed message,
+and pausing the router does not stop it.
+
+**An oracle that fails is silent, not zero.** The guard needs at least two fresh readings from
+different contracts that agree. Missing, stale or outlying readings do not count towards that.
+Below the quorum, coin payments stop. Payments in USDC do not depend on oracles.
+
+**Each payee has their own counter.** A request ID is
+`sha256(router | payee | index)`. The app can list a payee's requests without an indexer, and
+requests created at the same moment do not collide.
+
+**The cash-out key can only finish what the payee started.** The payee's wallet owns the account
+and can withdraw any time. Corridor's key sits behind the policy, which allows three things: send
+one paid request's USDC to the anchor that request names, up to its amount, once, before the
+deadline; mark that request cashed out or held; and prove control of the account to the anchor.
+A stolen key cannot send the money anywhere else.
+
+## Who is trusted with what
+
+| Party              | If it misbehaves                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Corridor's service | It can delay payouts, or pay out at a rate below the floor. It cannot redirect or keep money. The payee can withdraw the USDC directly |
+| The anchor         | It receives USDC and owes the local money, as with any off-ramp. Its licence and reputation cover that step, not our contracts         |
+| Oracles            | At least two must be wrong in the same direction for a bad price to pass, and the payer's own minimum still applies                    |
+| Circle             | CCTP's guarantees and Circle's signatures apply to cross-chain payments                                                                |
+| Contract admin     | Can list coins, choose oracles and pause new payments. Cannot touch requests, balances or refunds                                      |
+
+The first row is worth repeating: the floor comparison is off-chain, because anchor rates are. The
+ledger shows both numbers, so a broken promise would be visible, but it is not prevented.
+
+## Limits
+
+- Testnet only, and not audited.
+- One admin key. A mainnet deployment needs a multisig and a delay.
+- Public RPC servers keep about a week of events. After that, `verify` can still confirm that a
+  transaction succeeded or failed, but not read its events.
+- The service keeps its state in files, so it runs as a single instance. Payouts resume after a
+  restart.
+- The heaviest call uses about 3% of the network's compute limit per transaction. `verify`
+  measures this from the recorded transactions.
+
+## Tests
+
+| What                                                        | Where                                      |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| Every contract function and error, in unit tests            | `contracts/*/src/test.rs`                  |
+| Money maths and parsing with random inputs                  | proptest, in the same files                |
+| The cross-chain message parser with arbitrary bytes         | [fuzz/](fuzz)                              |
+| Quotes, payout retries, encoding, receipts                  | `*/test` in each package                   |
+| A real payment in a browser, and WCAG checks in both themes | [web/e2e/](web/e2e)                        |
+| Attacks against the live contracts                          | [cli/src/attack.ts](cli/src/attack.ts)     |
+| Every recorded claim, daily                                 | [verify.yml](.github/workflows/verify.yml) |
