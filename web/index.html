@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Corridor</title>
+    <meta name="description" content="Get paid from anywhere. Land the exact amount." />
+    <meta property="og:title" content="Corridor" />
+    <meta property="og:description" content="Get paid from anywhere. Land the exact amount." />
+    <meta property="og:image" content="/social-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0B0B0E" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inconsolata:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Before the first paint, so a light-theme visitor never sees a dark flash.
+      const theme = localStorage.getItem("corridor.theme") ?? "dark";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.add(`sds-theme-${theme}`);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Address, Keypair, Networks, StrKey, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Address, hash, Keypair, Networks, nativeToScVal, StrKey, xdr } from "@stellar/stellar-sdk";
 import {
   type AccountSigner,
-  RULE,
   contractAddress,
   isFor,
+  RULE,
   signEntry,
   walletSalt,
 } from "../src/account.ts";
@@ -59,7 +59,9 @@ test("a wallet approves through a second entry that its transaction covers", () 
 });
 
 test("payout addresses depend on the wallet and the router", () => {
-  const [a, b] = [1, 2].map((n) => Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(n)).publicKey());
+  const [a, b] = [1, 2].map((n) =>
+    Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(n)).publicKey(),
+  );
   const at = (wallet: string, r: string) =>
     contractAddress(wallet, walletSalt(wallet, r), Networks.TESTNET);
   assert.equal(at(a, router), at(a, router));

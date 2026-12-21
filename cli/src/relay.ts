@@ -8,16 +8,16 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { BaseError, parseEventLogs } from "viem";
 import {
-  HOOK_TAG,
-  STELLAR_DOMAIN,
-  type SourceName,
   contractBytes32,
+  HOOK_TAG,
+  type SourceName,
+  STELLAR_DOMAIN,
   sources,
   tokenMessenger,
   tokenMessengerAbi,
 } from "@corridor/sdk/cctp";
+import { BaseError, parseEventLogs } from "viem";
 import {
   type Attested,
   attested,
@@ -29,8 +29,8 @@ import {
   sourceArg,
 } from "./cctp.ts";
 import {
-  type Client,
   accounts,
+  type Client,
   call,
   connect,
   explorer,

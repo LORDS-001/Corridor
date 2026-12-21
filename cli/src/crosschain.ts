@@ -8,7 +8,6 @@ import { createWalletClient, http } from "viem";
 import { chainClient, sourceArg } from "./cctp.ts";
 import { finishBurn } from "./relay.ts";
 import {
-  ONE,
   call,
   connect,
   createRequest,
@@ -17,6 +16,7 @@ import {
   external,
   hex,
   loadDeployment,
+  ONE,
   read,
   updateDeployment,
 } from "./stellar.ts";
@@ -53,7 +53,9 @@ async function pay(cancelInTransit: boolean) {
     { router: routerId, requestId, required: asked, refundTo: payer.publicKey() },
     client,
   );
-  console.log(`Burned on ${source.chain.name}: ${source.chain.blockExplorers.default.url}/tx/${burn}`);
+  console.log(
+    `Burned on ${source.chain.name}: ${source.chain.blockExplorers.default.url}/tx/${burn}`,
+  );
   if (cancelInTransit) await call(asPayee, "cancel", { id: requestId });
 
   const { outcome, hash } = await finishBurn(asRelayer, name, burn);

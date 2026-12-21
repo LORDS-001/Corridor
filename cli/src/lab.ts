@@ -6,22 +6,21 @@
 import {
   Contract,
   type Keypair,
+  nativeToScVal,
   SorobanDataBuilder,
   StrKey,
   type Transaction,
   TransactionBuilder,
-  nativeToScVal,
-  type rpc,
-  scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
 import { type Attested, nonceOf } from "./cctp.ts";
 import {
   type Client,
+  contractError,
   type Deployment,
-  ONE,
   hex,
   loadDeployment,
+  ONE,
   passphrase,
   server,
   submit,
@@ -90,19 +89,6 @@ export function recordAttack(result: Attack) {
   console.log(`${result.id.padEnd(5)}${outcome.padEnd(26)}${result.attack}\n     ${result.hash}`);
 }
 
-/** The last contract error a contract raised, as recorded on the ledger. */
-function contractError(
-  result: rpc.Api.GetFailedTransactionResponse,
-  contractId: string,
-): number | undefined {
-  const raised = (result.diagnosticEventsXdr ?? [])
-    .map(({ event }) => event)
-    .filter((e) => e.contractId && StrKey.encodeContract(e.contractId.toBytes()) === contractId)
-    .map((e) => e.body.v0.topics.map((topic) => scValToNative(topic)))
-    .filter(([kind, error]) => kind === "error" && error.type === "contract");
-  return raised.at(-1)?.[1].code;
-}
-
 /** Submits an attack and requires that `by` refused it with the `expected` error. */
 export async function blocked(
   id: string,
@@ -116,7 +102,10 @@ export async function blocked(
   if (result.status !== "FAILED") throw new Error(`${id}: ${hash} was not blocked`);
   // Failing is not enough: it must fail for the reason we claim.
   const code = contractError(result, by.options.contractId);
-  const error = by.spec.errorCases().find((e) => e.value === code)?.name.toString();
+  const error = by.spec
+    .errorCases()
+    .find((e) => e.value === code)
+    ?.name.toString();
   if (code === undefined || error !== expected) {
     throw new Error(`${id}: expected ${expected}, got ${error ?? code} in ${hash}`);
   }

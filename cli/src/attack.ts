@@ -7,16 +7,15 @@
 // Lanes run at the same time and use separate accounts. `paused` runs last,
 // because pausing the router would block the others.
 import { setTimeout as sleep } from "node:timers/promises";
-import { Address, Asset, type Keypair, StrKey, nativeToScVal } from "@stellar/stellar-sdk";
 import { buildAsAccount, withArgs } from "@corridor/sdk/account";
 import { sources } from "@corridor/sdk/cctp";
+import { Address, Asset, type Keypair, nativeToScVal, StrKey } from "@stellar/stellar-sdk";
 import { cashOut, demoCashout, muxed, statusOf } from "./cashout.ts";
-import { MINT_RECIPIENT, attested } from "./cctp.ts";
+import { attested, MINT_RECIPIENT } from "./cctp.ts";
 import { blocked, contractKey, edit, forceSettle, i128, recordAttack } from "./lab.ts";
 import { payInUsdc, quotedRequest } from "./payout.ts";
 import { alignPool, swap } from "./pools.ts";
 import {
-  ONE,
   call,
   connect,
   createRequest,
@@ -24,6 +23,7 @@ import {
   hex,
   loadDeployment,
   network,
+  ONE,
   passphrase,
   prepare,
   read,
@@ -79,7 +79,10 @@ async function feeds() {
   };
 
   // An earlier run may have been interrupted halfway.
-  const healthy = await read(guard, "check_peg", { asset: coin }).then(() => true, () => false);
+  const healthy = await read(guard, "check_peg", { asset: coin }).then(
+    () => true,
+    () => false,
+  );
   if (!healthy) await reset();
   await alignPool(admin, coin, coinAmount);
 
@@ -232,12 +235,15 @@ async function paused() {
 const lanes = { feeds, pool, requests, crosschain, cashout };
 const chosen = process.argv.slice(2);
 const unknown = chosen.filter((name) => name !== "paused" && !Object.hasOwn(lanes, name));
-if (unknown.length) throw new Error(`unknown lane ${unknown}. Pick from ${Object.keys(lanes)},paused`);
+if (unknown.length)
+  throw new Error(`unknown lane ${unknown}. Pick from ${Object.keys(lanes)},paused`);
 const wants = (name: string) => !chosen.length || chosen.includes(name);
 
 // Every lane finishes its cleanup, even when another one fails.
 const results = await Promise.allSettled(
-  Object.entries(lanes).filter(([name]) => wants(name)).map(([, run]) => run()),
+  Object.entries(lanes)
+    .filter(([name]) => wants(name))
+    .map(([, run]) => run()),
 );
 const failures = results.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
 if (failures.length) throw new AggregateError(failures, failures.map(String).join("\n"));

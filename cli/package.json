@@ -15,6 +15,7 @@
     "deploy": "node src/deploy.ts",
     "demo": "node src/demo.ts",
     "attack": "node src/attack.ts",
+    "verify": "node src/verify.ts",
     "pay": "node src/pay.ts",
     "crosschain": "node src/crosschain.ts",
     "payout": "node src/payout.ts",

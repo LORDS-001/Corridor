@@ -4,9 +4,9 @@
 //
 //   node src/fund.ts [base|ethereum|arc] [USDC]
 import { setTimeout as sleep } from "node:timers/promises";
-import { STELLAR_DOMAIN, erc20Abi, fees, sources } from "@corridor/sdk/cctp";
+import { erc20Abi, fees, STELLAR_DOMAIN, sources } from "@corridor/sdk/cctp";
 import { chainClient, sourceArg } from "./cctp.ts";
-import { ONE, accounts, call, connect, evmAccount, explorer, external, server } from "./stellar.ts";
+import { accounts, call, connect, evmAccount, explorer, external, ONE, server } from "./stellar.ts";
 
 const name = sourceArg();
 const source = sources[name];
@@ -48,4 +48,6 @@ const burn = await call(minter, "deposit_for_burn_with_hook", {
 console.log(`Burned on Stellar: ${explorer(burn.hash)}`);
 
 while ((await balance()) === before) await sleep(3_000);
-console.log(`${wallet.address} now has ${Number(await balance()) / 1e6} USDC on ${source.chain.name}`);
+console.log(
+  `${wallet.address} now has ${Number(await balance()) / 1e6} USDC on ${source.chain.name}`,
+);

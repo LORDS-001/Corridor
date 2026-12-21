@@ -5,8 +5,8 @@
 // uses SEP-24. A real wallet opens SEP-24's form for the user; here
 // `fillTestForm` submits the test anchor's form directly, with test data.
 import { setTimeout as sleep } from "node:timers/promises";
-import { Address, xdr } from "@stellar/stellar-sdk";
 import { type AccountSigner, isFor, signEntry } from "@corridor/sdk/account";
+import { Address, xdr } from "@stellar/stellar-sdk";
 import { external, passphrase, server } from "./stellar.ts";
 
 export const HOME = "testanchor.stellar.org";

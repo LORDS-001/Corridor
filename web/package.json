@@ -1,1 +1,38 @@
-{"name":"@corridor/web","version":"0.1.0","private":true,"type":"module"}
+{
+  "name": "@corridor/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "tsc",
+    "size": "node size.ts",
+    "test": "node --test test/*.test.ts",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@corridor/sdk": "*",
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@stellar/design-system": "4.0.3",
+    "@stellar/stellar-sdk": "17.5.0",
+    "lucide-react": "1.94.0",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "viem": "2.58.14",
+    "wouter": "3.9.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

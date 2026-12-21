@@ -1,0 +1,2 @@
+/* Stellar's design system, for its colors. In a layer, so our styles win. */
+@import "@stellar/design-system/build/styles.min.css" layer(design-system);

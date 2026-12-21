@@ -1,11 +1,11 @@
 // Funded throwaway accounts for the live scripts.
 import { Asset, type Keypair, Operation, type xdr } from "@stellar/stellar-sdk";
 import {
-  ONE,
   accounts,
   connect,
   external,
   loadDeployment,
+  ONE,
   passphrase,
   read,
   send,
@@ -83,7 +83,10 @@ export async function wallets<N extends RoleName>(...names: N[]): Promise<Record
     ),
   );
 
-  const topUps = new Map<Keypair, xdr.Operation[]>([[payer, []], [admin, []]]);
+  const topUps = new Map<Keypair, xdr.Operation[]>([
+    [payer, []],
+    [admin, []],
+  ]);
   await Promise.all(
     names.map(async (name) => {
       const { trusts = [], needs = {} } = ROLES[name] as Role;

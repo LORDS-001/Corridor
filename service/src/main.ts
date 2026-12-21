@@ -5,7 +5,7 @@
 // nothing else, so taking over this service cannot redirect money.
 import "./env.ts";
 import { setTimeout as sleep } from "node:timers/promises";
-import { type Quote as AnchorQuote, HOME, firmQuote, signIn } from "@corridor/cli/anchor.ts";
+import { type Quote as AnchorQuote, firmQuote, HOME, signIn } from "@corridor/cli/anchor.ts";
 import {
   cashOut,
   cents,
@@ -28,7 +28,7 @@ import {
   rpcUrl,
 } from "@corridor/cli/stellar.ts";
 import { Corridor, type PaymentRequest, type Progress, type Quote } from "@corridor/sdk";
-import { type SourceName, isSource, sources } from "@corridor/sdk/cctp";
+import { isSource, type SourceName, sources } from "@corridor/sdk/cctp";
 import { StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { BadRequest, type Call, type Route, serve } from "./http.ts";
 import { Payouts } from "./payouts.ts";

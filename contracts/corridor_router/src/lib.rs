@@ -4,7 +4,10 @@
 //! it out, to the payee and back to the payer, or the whole call reverts.
 #![no_std]
 
+#[cfg(not(feature = "fuzz"))]
 mod cctp;
+#[cfg(feature = "fuzz")]
+pub mod cctp;
 mod types;
 
 #[cfg(test)]

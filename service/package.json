@@ -13,5 +13,8 @@
     "@corridor/sdk": "*",
     "@stellar/stellar-sdk": "17.5.0"
   },
-  "devDependencies": { "@types/node": "^22.0.0", "typescript": "7.1.2" }
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "7.1.2"
+  }
 }

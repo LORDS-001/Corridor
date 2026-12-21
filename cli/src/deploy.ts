@@ -2,18 +2,17 @@
 // then writes deployments.json. Run `stellar contract build` first. Running it
 // again deploys fresh contracts but reuses the test coins and their pools.
 import { existsSync, readFileSync } from "node:fs";
+import { createAccountOperation, externalSigner } from "@corridor/sdk/account";
 import {
   Address,
   Asset,
-  type Keypair,
-  Operation,
   contract,
   hash,
+  type Keypair,
+  Operation,
   scValToNative,
 } from "@stellar/stellar-sdk";
-import { createAccountOperation, externalSigner } from "@corridor/sdk/account";
 import {
-  ONE,
   accounts,
   call,
   connect,
@@ -22,6 +21,7 @@ import {
   external,
   hex,
   loadDeployment,
+  ONE,
   passphrase,
   read,
   root,

@@ -1,4 +1,4 @@
-import { Networks, type Transaction, type xdr, rpc } from "@stellar/stellar-sdk";
+import { Networks, rpc, type Transaction, type xdr } from "@stellar/stellar-sdk";
 
 export interface Network {
   passphrase: string;

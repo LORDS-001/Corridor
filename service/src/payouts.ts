@@ -50,7 +50,11 @@ export class Payouts {
     const busy = this.#waiting.has(id);
     if (!job) return busy ? { state: "pending", attempts: 0 } : undefined;
     return {
-      state: this.#gaveUp.has(id) ? "delayed" : job.state === "held" && busy ? "pending" : job.state,
+      state: this.#gaveUp.has(id)
+        ? "delayed"
+        : job.state === "held" && busy
+          ? "pending"
+          : job.state,
       payment: job.payment,
       anchorTransaction: job.withdrawal,
       landed: job.landed,

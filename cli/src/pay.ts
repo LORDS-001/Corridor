@@ -2,7 +2,6 @@
 // them in deployments.json.
 import { alignPool } from "./pools.ts";
 import {
-  ONE,
   call,
   connect,
   createRequest,
@@ -10,6 +9,7 @@ import {
   external,
   hex,
   loadDeployment,
+  ONE,
   read,
   updateDeployment,
 } from "./stellar.ts";

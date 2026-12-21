@@ -7,6 +7,10 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# Lets the fuzz target reach the CCTP parser.
+fuzz = []
+
 [dependencies]
 soroban-sdk = { workspace = true, features = ["hazmat-address"] }
 corridor-interfaces = { workspace = true }

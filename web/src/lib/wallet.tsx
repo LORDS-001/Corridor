@@ -1,0 +1,181 @@
+// The connected Stellar wallet: a real one through Stellar Wallets Kit, or a
+// throwaway test wallet that lives in this browser.
+import { submit } from "@corridor/sdk";
+import {
+  Asset,
+  Keypair,
+  Networks,
+  Operation,
+  type Transaction,
+  TransactionBuilder,
+  type xdr,
+} from "@stellar/stellar-sdk";
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { corridor, deployment } from "./corridor.ts";
+
+const SESSION = "corridor.wallet";
+const TEST_KEY = "corridor.test-wallet";
+
+type Session = { kind: "test"; address: string } | { kind: "kit"; address: string; id: string };
+
+export interface Wallet {
+  address?: string;
+  isTest: boolean;
+  /** Opens the wallet picker. Resolves to the address. */
+  connect(): Promise<string>;
+  /** Uses this browser's test wallet, creating and funding it the first time. */
+  connectTest(): Promise<string>;
+  disconnect(): void;
+  /** Asks the wallet to sign, sends the transaction and waits for the ledger. */
+  send(tx: Transaction): Promise<{ hash: string; value?: xdr.ScVal }>;
+}
+
+/** Loaded on demand: most visitors never open the wallet picker. */
+async function loadKit() {
+  const [{ StellarWalletsKit }, { Networks: KitNetworks }, ...modules] = await Promise.all([
+    import("@creit.tech/stellar-wallets-kit/sdk"),
+    import("@creit.tech/stellar-wallets-kit/types"),
+    import("@creit.tech/stellar-wallets-kit/modules/varial").then((m) => new m.VarialModule()),
+    import("@creit.tech/stellar-wallets-kit/modules/xbull").then((m) => new m.xBullModule()),
+    import("@creit.tech/stellar-wallets-kit/modules/lobstr").then((m) => new m.LobstrModule()),
+    import("@creit.tech/stellar-wallets-kit/modules/albedo").then((m) => new m.AlbedoModule()),
+    import("@creit.tech/stellar-wallets-kit/modules/hana").then((m) => new m.HanaModule()),
+  ]);
+  StellarWalletsKit.init({ modules, network: KitNetworks.TESTNET });
+  return StellarWalletsKit;
+}
+let kit: ReturnType<typeof loadKit> | undefined;
+const getKit = () => (kit ??= loadKit());
+
+function testKey(): Keypair {
+  const saved = localStorage.getItem(TEST_KEY);
+  const key = saved ? Keypair.fromSecret(saved) : Keypair.random();
+  if (!saved) localStorage.setItem(TEST_KEY, key.secret());
+  return key;
+}
+
+const accountExists = (address: string) =>
+  corridor.network.server.getAccount(address).then(
+    () => true,
+    () => false,
+  );
+
+const Context = createContext<Wallet | null>(null);
+
+export function WalletProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | undefined>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(SESSION) ?? "null") ?? undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const open = useCallback((next: Session | undefined) => {
+    if (next) localStorage.setItem(SESSION, JSON.stringify(next));
+    else localStorage.removeItem(SESSION);
+    setSession(next);
+  }, []);
+
+  const wallet = useMemo<Wallet>(
+    () => ({
+      address: session?.address,
+      isTest: session?.kind === "test",
+      async connect() {
+        const { selectedModule, authModal } = await getKit().then((k) => ({
+          selectedModule: () => k.selectedModule,
+          authModal: () => k.authModal(),
+        }));
+        const { address } = await authModal();
+        open({ kind: "kit", address, id: selectedModule().productId });
+        return address;
+      },
+      async connectTest() {
+        const address = testKey().publicKey();
+        if (!(await accountExists(address))) await corridor.network.server.fundAddress(address);
+        open({ kind: "test", address });
+        return address;
+      },
+      disconnect() {
+        if (session?.kind === "kit") void getKit().then((k) => k.disconnect());
+        open(undefined);
+      },
+      async send(tx) {
+        if (!session) throw new Error("Connect a wallet first");
+        if (session.kind === "test") {
+          tx.sign(testKey());
+          return submit(corridor.network, tx);
+        }
+        const k = await getKit();
+        k.setWallet(session.id);
+        const { signedTxXdr } = await k.signTransaction(tx.toXDR(), {
+          networkPassphrase: Networks.TESTNET,
+          address: session.address,
+        });
+        const signed = TransactionBuilder.fromXDR(signedTxXdr, Networks.TESTNET) as Transaction;
+        return submit(corridor.network, signed);
+      },
+    }),
+    [session, open],
+  );
+  return <Context.Provider value={wallet}>{children}</Context.Provider>;
+}
+
+export function useWallet(): Wallet {
+  const wallet = useContext(Context);
+  if (!wallet) throw new Error("useWallet needs a WalletProvider");
+  return wallet;
+}
+
+// ---------- test money ----------
+
+const USDC = new Asset("USDC", deployment.external.usdcIssuer);
+const TEST_AMOUNT = "20";
+
+/** Lets the connected wallet hold USDC, so that it can receive a refund. */
+export async function acceptUsdc(wallet: Wallet) {
+  if (!wallet.address) throw new Error("Connect a wallet first");
+  const source = await corridor.network.server.getAccount(wallet.address);
+  const tx = new TransactionBuilder(source, { fee: "100000", networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.changeTrust({ asset: USDC }))
+    .setTimeout(300)
+    .build();
+  await wallet.send(tx);
+}
+
+/** Lets the wallet hold USDC and buys some with test XLM. Swaps it for `coin` if asked. */
+export async function getTestMoney(wallet: Wallet, coin = "USDC") {
+  const { address } = wallet;
+  if (!address) throw new Error("Connect a wallet first");
+  await wallet.send(await buyUsdc(address, coin === "USDC" ? undefined : coin));
+  if (coin === "USDC") return;
+  const { contract } = deployment.coins[coin as keyof typeof deployment.coins];
+  const half = 100_000_000n;
+  await wallet.send(await corridor.swap(address, deployment.external.usdc, contract, half));
+}
+
+async function buyUsdc(address: string, alsoTrust?: string): Promise<Transaction> {
+  const { server } = corridor.network;
+  if (!(await accountExists(address))) await server.fundAddress(address);
+  const builder = new TransactionBuilder(await server.getAccount(address), {
+    fee: "100000",
+    networkPassphrase: Networks.TESTNET,
+  });
+  if (alsoTrust) {
+    const { asset } = deployment.coins[alsoTrust as keyof typeof deployment.coins];
+    const [code, issuer] = asset.split(":");
+    builder.addOperation(Operation.changeTrust({ asset: new Asset(code, issuer) }));
+  }
+  return builder
+    .addOperation(Operation.changeTrust({ asset: USDC }))
+    .addOperation(
+      Operation.pathPaymentStrictReceive({
+        sendAsset: Asset.native(),
+        sendMax: "3000",
+        destination: address,
+        destAsset: USDC,
+        destAmount: TEST_AMOUNT,
+      }),
+    )
+    .setTimeout(300)
+    .build();
+}

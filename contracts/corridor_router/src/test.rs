@@ -632,6 +632,37 @@ fn malformed_cctp_messages_are_rejected() {
     }
 }
 
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(512))]
+
+    /// Anyone can submit a message, so no input may crash the parser.
+    #[test]
+    fn any_bytes_parse_or_are_rejected(
+        mut raw in proptest::collection::vec(any::<u8>(), 440..450),
+        tagged: bool,
+        kind in 0u8..4,
+    ) {
+        let env = new_env();
+        if tagged {
+            raw[376..380].copy_from_slice(b"CRD1");
+        }
+        raw[412] = kind;
+        let valid = raw.len() == 445 && &raw[376..380] == b"CRD1" && kind < 2;
+        match cctp::parse(&env, &Bytes::from_slice(&env, &raw)) {
+            Ok(m) => {
+                prop_assert!(valid);
+                prop_assert_eq!(&m.request_id.to_array()[..], &raw[380..412]);
+                prop_assert_eq!(&payload(&m.refund_to).1.to_array()[..], &raw[413..445]);
+                prop_assert_eq!(&m.mint_recipient.to_array()[..], &raw[184..216]);
+            }
+            Err(e) => {
+                prop_assert!(!valid);
+                prop_assert_eq!(e, Error::InvalidMessage);
+            }
+        }
+    }
+}
+
 #[test]
 fn cctp_for_an_expired_request_is_refunded() {
     let s = setup();

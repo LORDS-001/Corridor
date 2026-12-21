@@ -2,30 +2,31 @@
 // builds the transactions a wallet signs, and talks to the quote service.
 import {
   Address,
-  StrKey,
-  type Transaction,
-  TransactionBuilder,
   contract,
   hash,
   nativeToScVal,
   rpc,
+  StrKey,
   scValToNative,
+  type Transaction,
+  TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
 import {
-  RULE,
   buildAsAccount,
   contractAddress,
   createAccountOperation,
   delegatedSigner,
   externalSigner,
+  RULE,
   walletSalt,
 } from "./account.ts";
+import { quoteBurn, routes, type SourceName } from "./burn.ts";
 import { concat, fromHex, toHex } from "./bytes.ts";
 import { type Network, testnet } from "./network.ts";
 
 export { fromHex, toHex } from "./bytes.ts";
-export { TransactionFailed, submit, testnet } from "./network.ts";
+export { submit, TransactionFailed, testnet } from "./network.ts";
 
 /** One USDC on Stellar, which uses 7 decimals. */
 export const ONE = 10_000_000n;
@@ -65,13 +66,7 @@ export interface Receipt {
 }
 
 export type EventName =
-  | "created"
-  | "paid"
-  | "cashout"
-  | "held"
-  | "expired"
-  | "cancelled"
-  | "refunded";
+  "created" | "paid" | "cashout" | "held" | "expired" | "cancelled" | "refunded";
 export interface RequestEvent {
   name: EventName;
   hash: string;
@@ -223,9 +218,15 @@ export class Corridor {
     );
   }
 
+  /** How many requests a payee has made. */
+  async requestCount(payee: string): Promise<bigint> {
+    const [count = 0n] = await this.#entries([["RequestCount", payee]], (v) => v as bigint);
+    return count;
+  }
+
   /** A payee's requests, newest first. Needs no indexer (see the router's `request_id`). */
   async requestsOf(payee: string, limit = 50): Promise<PaymentRequest[]> {
-    const [count = 0n] = await this.#entries([["RequestCount", payee]], (v) => v as bigint);
+    const count = await this.requestCount(payee);
     const newest = Array.from({ length: Math.min(Number(count), limit) }, (_, i) =>
       requestId(this.router, payee, count - 1n - BigInt(i)),
     );
@@ -318,7 +319,6 @@ export class Corridor {
       ["USDC", external.usdc],
       ...Object.entries(coins).map(([name, { contract: id }]) => [name, id]),
     ];
-    const { quoteBurn, sources } = await import("./cctp.ts");
     const options = await Promise.allSettled([
       ...onStellar.map(async ([coin, id]) => ({
         chain: "stellar" as const,
@@ -327,8 +327,8 @@ export class Corridor {
         amount: (await this.coinAmount(id, request.usdcRequired)).toString(),
         decimals: 7,
       })),
-      ...Object.entries(sources).map(async ([chain, source]) => ({
-        chain: chain as keyof typeof sources,
+      ...Object.entries(routes).map(async ([chain, source]) => ({
+        chain: chain as SourceName,
         coin: "USDC",
         contract: source.usdc,
         amount: (await quoteBurn(source, request.usdcRequired)).amount.toString(),
@@ -343,7 +343,7 @@ export class Corridor {
   async pay(payer: string, request: PaymentRequest, coin: string, amountIn: bigint) {
     // A token contract's error codes overlap with the router's, so rule out
     // the common case before asking the router.
-    const held = await this.balance(coin, payer);
+    const held = (await this.balance(coin, payer)) ?? 0n;
     if (held < amountIn) throw new NotEnough(held, amountIn);
     return this.#build(this.router, payer, "pay", {
       payer,
@@ -432,13 +432,23 @@ export class Corridor {
     return this.#signAsPayee(wallet, this.deployment.external.usdc, "transfer", args);
   }
 
-  /** A coin's balance. An account that does not accept the coin yet has 0. */
-  async balance(coin: string, holder: string): Promise<bigint> {
+  /** A coin's balance, or undefined for an account that does not accept the coin. */
+  async balance(coin: string, holder: string): Promise<bigint | undefined> {
     const client = await this.#client(coin);
     const tx = await contract.Client.invoke<bigint>(client, "balance", { id: holder });
     const noTrustline = tx.simulation && rpc.Api.isSimulationError(tx.simulation);
-    return noTrustline ? 0n : tx.result;
+    return noTrustline ? undefined : tx.result;
   }
+
+  /** A swap straight on the exchange. The app uses it to hand out test coins. */
+  swap = (source: string, from: string, to: string, amountIn: bigint) =>
+    this.#build(this.deployment.external.soroswapRouter, source, "swap_exact_tokens_for_tokens", {
+      amount_in: amountIn,
+      amount_out_min: 0n,
+      path: [from, to],
+      to: source,
+      deadline: BigInt(Math.floor(Date.now() / 1_000) + 600),
+    });
 
   async #asPayee(wallet: string, method: string, args: Args) {
     const router = await this.#client(this.router);

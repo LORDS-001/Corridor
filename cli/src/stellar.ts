@@ -2,16 +2,18 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { type AccountSigner, buildAsAccount } from "@corridor/sdk/account";
 import {
+  contract,
   Keypair,
   Networks,
+  rpc,
+  StrKey,
+  scValToNative,
   type Transaction,
   TransactionBuilder,
-  contract,
-  rpc,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { type AccountSigner, buildAsAccount } from "@corridor/sdk/account";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -163,6 +165,19 @@ export async function call<T = unknown>(client: Client, method: string, args: Ar
     throw new Error(`${method} failed in transaction ${hash}`);
   }
   return { hash, value: sent.result };
+}
+
+/** The last contract error a contract raised, as recorded on the ledger. */
+export function contractError(
+  result: rpc.Api.GetFailedTransactionResponse,
+  contractId: string,
+): number | undefined {
+  const raised = (result.diagnosticEventsXdr ?? [])
+    .map(({ event }) => event)
+    .filter((e) => e.contractId && StrKey.encodeContract(e.contractId.toBytes()) === contractId)
+    .map((e) => e.body.v0.topics.map((topic) => scValToNative(topic)))
+    .filter(([kind, error]) => kind === "error" && error.type === "contract");
+  return raised.at(-1)?.[1].code;
 }
 
 /** The contract error a call would fail with now, or undefined if it would work. */

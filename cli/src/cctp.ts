@@ -1,6 +1,7 @@
 // The server side of CCTP: chain clients, Circle's attestations and messages.
+
+import { iris, isSource, publicClient, type SourceName, sources } from "@corridor/sdk/cctp";
 import { StrKey } from "@stellar/stellar-sdk";
-import { type SourceName, iris, isSource, publicClient, sources } from "@corridor/sdk/cctp";
 
 /** Public RPCs are rate limited. Set these to use your own. */
 const rpcUrls: Record<SourceName, string | undefined> = {

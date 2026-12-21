@@ -1,6 +1,6 @@
 // Keeps the test coins' Soroswap pools near their oracle price.
 import type { Keypair } from "@stellar/stellar-sdk";
-import { ONE, call, connect, external, loadDeployment, read } from "./stellar.ts";
+import { call, connect, external, loadDeployment, ONE, read } from "./stellar.ts";
 
 /** Swaps straight on Soroswap. Returns the proceeds. */
 export async function swap(trader: Keypair, from: string, to: string, amount: bigint) {

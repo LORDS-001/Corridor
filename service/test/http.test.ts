@@ -5,7 +5,11 @@ import { BadRequest, serve } from "../src/http.ts";
 
 const server = serve(
   [
-    ["GET", /^\/items\/(\w+)$/, async ({ params, query }) => ({ id: params[0], q: query.get("q") })],
+    [
+      "GET",
+      /^\/items\/(\w+)$/,
+      async ({ params, query }) => ({ id: params[0], q: query.get("q") }),
+    ],
     ["POST", /^\/items\/(\w+)$/, async ({ body }) => body],
     ["GET", /^\/refuse$/, async () => Promise.reject(new BadRequest("Too small", 409))],
     ["GET", /^\/crash$/, async () => Promise.reject(new Error("secret detail"))],
@@ -42,7 +46,10 @@ test("bodies must be small JSON objects", async () => {
 });
 
 test("expected errors explain themselves, and crashes do not leak", async () => {
-  assert.deepEqual(await get("/refuse").then((r) => [r.status, r.body]), [409, { error: "Too small" }]);
+  assert.deepEqual(await get("/refuse").then((r) => [r.status, r.body]), [
+    409,
+    { error: "Too small" },
+  ]);
   const crash = await get("/crash");
   assert.equal(crash.status, 502);
   assert.doesNotMatch(JSON.stringify(crash.body), /secret/);

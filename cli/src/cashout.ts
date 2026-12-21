@@ -10,20 +10,12 @@
 //
 //   node src/cashout.ts <request id>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { Address, type Keypair, StrKey, hash, nativeToScVal } from "@stellar/stellar-sdk";
-import {
-  type Quote,
-  fillTestForm,
-  firmQuote,
-  signIn,
-  startWithdrawal,
-  waitFor,
-} from "./anchor.ts";
 import { type AccountSigner, RULE } from "@corridor/sdk/account";
+import { Address, hash, type Keypair, nativeToScVal, StrKey } from "@stellar/stellar-sdk";
+import { fillTestForm, firmQuote, type Quote, signIn, startWithdrawal, waitFor } from "./anchor.ts";
 import {
-  type Client,
-  ONE,
   accounts,
+  type Client,
   call,
   callAsAccount,
   connect,
@@ -31,6 +23,7 @@ import {
   external,
   hex,
   loadDeployment,
+  ONE,
   read,
   root,
 } from "./stellar.ts";
@@ -138,7 +131,10 @@ async function currentQuote(token: string, req: Request) {
     Number(req.quote_expires) * 1_000 > now + 60_000 &&
     Date.parse(locked.expires_at) > now + 60_000;
   if (stillLocked) return { quote: locked, requoted: false };
-  return { quote: await firmQuote(token, { sell_amount: usdcString(req.usdc_required) }), requoted: true };
+  return {
+    quote: await firmQuote(token, { sell_amount: usdcString(req.usdc_required) }),
+    requoted: true,
+  };
 }
 
 export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {

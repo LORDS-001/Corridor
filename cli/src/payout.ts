@@ -6,7 +6,9 @@
 //
 // The test anchor's rate never moves, so "held" stages the drop: its floor is
 // one cent above what the anchor pays for the amount.
-import { type Keypair } from "@stellar/stellar-sdk";
+
+import { RULE } from "@corridor/sdk/account";
+import type { Keypair } from "@stellar/stellar-sdk";
 import { firmQuote, signIn, withdrawal } from "./anchor.ts";
 import {
   type Cashout,
@@ -19,9 +21,7 @@ import {
   statusOf,
   usdcString,
 } from "./cashout.ts";
-import { RULE } from "@corridor/sdk/account";
 import {
-  ONE,
   call,
   callAsAccount,
   connect,
@@ -29,6 +29,7 @@ import {
   external,
   hex,
   loadDeployment,
+  ONE,
   read,
   updateDeployment,
 } from "./stellar.ts";
@@ -103,7 +104,9 @@ if (import.meta.main) {
 
   // Landed.
   const landed = await quotedRequest(c, payee);
-  console.log(`Request ${hex(landed.id)}: quote ${landed.quote.buy_amount} USD, floor ${landed.floor}c`);
+  console.log(
+    `Request ${hex(landed.id)}: quote ${landed.quote.buy_amount} USD, floor ${landed.floor}c`,
+  );
   const paid = await payInUsdc(d.contracts.router.id, payer, landed.id);
   const before = await balance(c.signer.account);
   const started = Date.now();

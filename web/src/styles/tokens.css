@@ -1,0 +1,71 @@
+/* Corridor's semantic tokens on top of the Stellar Design System's scales.
+   Raw colors are allowed in this file only. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --cor-bg: #0b0b0e;
+  --cor-surface-1: #131317;
+  --cor-surface-2: #1a1a20;
+  --cor-surface-3: #202028;
+  --cor-border: rgba(255, 255, 255, 0.08);
+  --cor-border-strong: rgba(255, 255, 255, 0.16);
+  --cor-dot: rgba(255, 255, 255, 0.06);
+  --cor-glass: rgba(11, 11, 14, 0.7);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --cor-bg: var(--sds-clr-gray-01);
+  --cor-surface-1: #ffffff;
+  --cor-surface-2: var(--sds-clr-gray-02);
+  --cor-surface-3: var(--sds-clr-gray-03);
+  --cor-border: var(--sds-clr-gray-06);
+  --cor-border-strong: var(--sds-clr-gray-08);
+  --cor-dot: rgba(0, 0, 0, 0.08);
+  --cor-glass: rgba(252, 252, 252, 0.8);
+}
+:root {
+  --cor-text: var(--sds-clr-gray-12);
+  --cor-text-muted: var(--sds-clr-gray-11);
+  --cor-primary: var(--sds-clr-lilac-09);
+  --cor-primary-hover: #5f49bd;
+  --cor-on-primary: #ffffff;
+  --cor-primary-text: var(--sds-clr-lilac-11);
+  --cor-primary-subtle: var(--sds-clr-lilac-03);
+  --cor-accent: var(--sds-clr-gold-09, #fdda24);
+  --cor-on-accent: #161616;
+  --cor-success: var(--sds-clr-green-09);
+  --cor-success-text: var(--sds-clr-green-11);
+  --cor-success-subtle: var(--sds-clr-green-03);
+  --cor-danger: var(--sds-clr-red-09);
+  --cor-danger-text: var(--sds-clr-red-11);
+  --cor-danger-subtle: var(--sds-clr-red-03);
+  --cor-warning: var(--sds-clr-gold-11);
+  --cor-warning-subtle: var(--sds-clr-gold-03);
+  --cor-info: var(--sds-clr-teal-09);
+  --cor-info-text: var(--sds-clr-teal-11);
+  --cor-info-subtle: var(--sds-clr-teal-03);
+  --cor-neutral-subtle: var(--sds-clr-gray-04);
+  --cor-paper: #ffffff;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Inconsolata", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --motion-fast: 120ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+/* The landed amount is gold on dark. Gold on white cannot be read, so the
+   light theme puts it on a gold panel instead. */
+[data-theme="dark"] {
+  --cor-landed: var(--cor-accent);
+  --cor-landed-bg: transparent;
+}
+[data-theme="light"] {
+  --cor-landed: var(--cor-on-accent);
+  --cor-landed-bg: var(--cor-accent);
+}
