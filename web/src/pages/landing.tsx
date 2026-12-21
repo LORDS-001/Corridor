@@ -6,11 +6,11 @@ import { deployment } from "../lib/corridor.ts";
 import { fiat } from "../lib/format.ts";
 import { useRequest } from "../lib/hooks.ts";
 
-const example = deployment.cashouts.find((c) => c.outcome === "landed")!.request;
+const example = deployment.cashouts?.find((c) => c.outcome === "landed")?.request;
 
 /** A real payment from testnet, read from the ledger as the page loads. */
-function Example() {
-  const { data, error } = useRequest(example);
+function Example({ id }: { id: string }) {
+  const { data, error } = useRequest(id);
   if (!data) {
     if (error) return null;
     return (
@@ -55,12 +55,14 @@ export default function Landing() {
               <Link href="/app/new" className="btn primary lg">
                 Create a payment request
               </Link>
-              <Link href={`/r/${example}`} className="btn secondary lg">
-                See a live receipt
-              </Link>
+              {example && (
+                <Link href={`/r/${example}`} className="btn secondary lg">
+                  See a live receipt
+                </Link>
+              )}
             </div>
           </div>
-          <Example />
+          {example && <Example id={example} />}
         </div>
       </section>
       <section className="section">

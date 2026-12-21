@@ -243,10 +243,26 @@ function payoutChecks(d: Deployment, corridor: Corridor): Check[] {
       {
         group,
         name: "request",
-        run: () => statusIs(corridor, c.request, c.outcome === "landed" ? "CashedOut" : "Held"),
+        run: () => statusIs(corridor, c.request, c.outcome === "held" ? "Held" : "CashedOut"),
       },
     ];
-    if (c.outcome !== "landed") return [...checks, event("held", c.held, "held")];
+    if (c.outcome === "held") return [...checks, event("held", c.held, "held")];
+    if (c.outcome === "passkey") {
+      checks.push({
+        group,
+        name: "only a passkey owns the account",
+        run: async () => {
+          const [request, key] = await Promise.all([
+            corridor.request(c.request),
+            corridor.passkeyOf(c.account),
+            succeeded(c.setup),
+          ]);
+          must(request?.payee === c.account, "the request pays another account");
+          must(key, "the account has another owner");
+          return `P-256 key ${short(hex(key.subarray(1)))}`;
+        },
+      });
+    }
     return [
       ...checks,
       {

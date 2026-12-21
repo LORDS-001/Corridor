@@ -1,7 +1,8 @@
 import { Moon, Sun } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useWallet } from "../lib/wallet.tsx";
+import { passkeysWork } from "../lib/passkey.ts";
+import { useWallet, type Wallet } from "../lib/wallet.tsx";
 import { AddressTag, Button, ErrorNote } from "./ui.tsx";
 
 const Mark = () => (
@@ -42,16 +43,18 @@ function ThemeButton() {
   );
 }
 
-/** Offers a real wallet and a test wallet. Shown wherever one is needed. */
-export function ConnectWallet() {
-  const wallet = useWallet();
-  const [busy, setBusy] = useState<"real" | "test">();
+type Way = "connect" | "createPasskey" | "signInWithPasskey" | "connectTest";
+
+/** The ways in. Shown wherever a wallet is needed. A payee can also use a passkey. */
+export function ConnectWallet({ payee = false }: { payee?: boolean }) {
+  const wallet: Pick<Wallet, Way> = useWallet();
+  const [busy, setBusy] = useState<Way>();
   const [error, setError] = useState<unknown>();
-  const run = async (which: "real" | "test") => {
-    setBusy(which);
+  const run = async (way: Way) => {
+    setBusy(way);
     setError(undefined);
     try {
-      await (which === "real" ? wallet.connect() : wallet.connectTest());
+      await wallet[way]();
     } catch (e) {
       setError(e);
     } finally {
@@ -64,18 +67,43 @@ export function ConnectWallet() {
         kind="primary"
         large
         full
-        busy={busy === "real" && "Waiting for your wallet"}
+        busy={busy === "connect" && "Waiting for your wallet"}
         disabled={!!busy}
-        onClick={() => run("real")}
+        onClick={() => run("connect")}
       >
         Connect a Stellar wallet
       </Button>
+      {payee && passkeysWork() && (
+        <>
+          <Button
+            large
+            full
+            busy={busy === "createPasskey" && "Creating your account"}
+            disabled={!!busy}
+            onClick={() => run("createPasskey")}
+          >
+            Create an account with a passkey
+          </Button>
+          <p className="hint">
+            No wallet needed. You approve with your fingerprint, face or PIN, and Corridor pays the
+            network fees.{" "}
+            <button
+              type="button"
+              className="inline"
+              disabled={!!busy}
+              onClick={() => run("signInWithPasskey")}
+            >
+              {busy === "signInWithPasskey" ? "Signing in" : "I already have a passkey"}
+            </button>
+          </p>
+        </>
+      )}
       <Button
         large
         full
-        busy={busy === "test" && "Preparing a test wallet"}
+        busy={busy === "connectTest" && "Preparing a test wallet"}
         disabled={!!busy}
-        onClick={() => run("test")}
+        onClick={() => run("connectTest")}
       >
         Try it with a test wallet
       </Button>
@@ -92,10 +120,14 @@ function WalletMenu() {
   if (!wallet.address) return null;
   return (
     <div className="row tight">
-      {wallet.isTest && <span className="badge">Test wallet</span>}
-      <AddressTag address={wallet.address} label="wallet address" />
+      {wallet.kind === "test" && <span className="badge">Test wallet</span>}
+      {wallet.kind === "passkey" && <span className="badge">Passkey</span>}
+      <AddressTag
+        address={wallet.address}
+        label={wallet.kind === "passkey" ? "payout account address" : "wallet address"}
+      />
       <Button kind="ghost" onClick={wallet.disconnect}>
-        Disconnect
+        {wallet.kind === "passkey" ? "Sign out" : "Disconnect"}
       </Button>
     </div>
   );

@@ -137,7 +137,7 @@ export default function Dashboard() {
           <p className="muted">Connect the wallet you want to get paid to.</p>
         </div>
         <div className="card">
-          <ConnectWallet />
+          <ConnectWallet payee />
         </div>
       </div>
     );

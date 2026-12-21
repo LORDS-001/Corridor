@@ -67,6 +67,20 @@ a:hover,
 a.inline {
   text-decoration: underline;
 }
+/* A small action inside a sentence. */
+button.inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-primary-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+button.inline:disabled {
+  color: inherit;
+  cursor: default;
+}
 :focus-visible {
   outline: 2px solid var(--cor-primary-text);
   outline-offset: 2px;

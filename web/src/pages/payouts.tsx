@@ -28,20 +28,22 @@ function Withdraw({
   onDone(): void;
 }) {
   const wallet = useWallet();
-  const [to, setTo] = useState(address);
+  // A passkey's address is the payout account itself, so there is nothing to suggest.
+  const [to, setTo] = useState(StrKey.isValidContract(address) ? "" : address);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [sent, setSent] = useState<string>();
   const valid = StrKey.isValidEd25519PublicKey(to) || StrKey.isValidContract(to);
   const withdraw = async (event: FormEvent) => {
     event.preventDefault();
+    if (!wallet.payee) return;
     setBusy(true);
     setError(undefined);
     try {
       if ((await corridor.balance(usdc, to)) === undefined) {
         throw new Error("That account cannot hold USDC yet. Add a USDC trustline to it first.");
       }
-      const { hash } = await wallet.send(await corridor.withdraw(address, to, balance));
+      const { hash } = await wallet.send(await corridor.withdraw(wallet.payee, to, balance));
       setSent(hash);
       onDone();
     } catch (e) {
@@ -53,7 +55,7 @@ function Withdraw({
   return (
     <form className="card stack" onSubmit={withdraw}>
       <h2>Move USDC out</h2>
-      <p className="muted">Your wallet owns this account, so you can take the dollars any time.</p>
+      <p className="muted">You own this account, so you can take the dollars any time.</p>
       <div className="field">
         <label htmlFor="to">Send to</label>
         <div className={`input ${to && !valid ? "bad" : ""}`}>
@@ -155,7 +157,7 @@ export default function Payouts() {
         <Account address={address} />
       ) : (
         <div className="card">
-          <ConnectWallet />
+          <ConnectWallet payee />
         </div>
       )}
     </div>

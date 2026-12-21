@@ -105,3 +105,9 @@ test("a held or delayed payout stops, and a retry starts it again", () => {
     ["paid:done", "payout:stopped"],
   );
 });
+
+test("closing the passkey prompt is not reported as a failure", () => {
+  const closed = new DOMException("The operation was not allowed.", "NotAllowedError");
+  assert.match(explain(closed).title, /passkey was not used/);
+  assert.match(explain(closed).detail, /No funds moved/);
+});

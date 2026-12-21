@@ -2,7 +2,8 @@
 // deployments.json:
 //   landed  a request priced from a firm anchor quote is paid and cashed out;
 //   held    the locked quote expires before cash-out and the new quote lands
-//           below the floor, so the payee keeps the USDC.
+//           below the floor, so the payee keeps the USDC;
+//   passkey a payee with only a passkey is paid and cashed out the same way.
 //
 // The test anchor's rate never moves, so "held" stages the drop: its floor is
 // one cent above what the anchor pays for the amount.
@@ -21,6 +22,7 @@ import {
   statusOf,
   usdcString,
 } from "./cashout.ts";
+import { passkeyRequest } from "./passkey.ts";
 import {
   call,
   callAsAccount,
@@ -154,5 +156,21 @@ if (import.meta.main) {
     floor_cents: held.floor.toString(),
     requoted: heldJob.quote?.buy_amount,
     held: heldJob.held,
+  });
+
+  // Passkey.
+  const { id, cashout, ...made } = await passkeyRequest(ASKED);
+  const passkeyPaid = await payInUsdc(d.contracts.router.id, payer, id);
+  const passkeyJob = await cashOut(made.request, cashout);
+  if (passkeyJob.state !== "completed") throw new Error(`cash-out ended ${passkeyJob.state}`);
+  console.log(`Request ${made.request}: made with a passkey, paid and cashed out`);
+  console.log(`  ${explorer(passkeyJob.payment!)}`);
+  record("passkey", {
+    ...made,
+    paid: passkeyPaid.hash,
+    anchor_paid: passkeyJob.landed,
+    anchor_transaction: passkeyJob.withdrawal,
+    payout: passkeyJob.payment,
+    recorded: passkeyJob.recorded,
   });
 }

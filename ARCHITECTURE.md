@@ -10,9 +10,10 @@ with. For setup, see the [README](README.md).
 | [Router](contracts/corridor_router)                | On-chain  | Requests, payments, refunds, receipts               | No money between transactions |
 | [Price guard](contracts/price_guard)               | On-chain  | Is this coin worth a dollar? Was the swap fair?     | Oracle settings               |
 | [Exchange adapter](contracts/dex_adapter_soroswap) | On-chain  | Swaps through Soroswap                              | Nothing                       |
-| [Payee account](contracts/payee_account)           | On-chain  | Smart account the payee's wallet owns               | The payee's USDC              |
+| [Payee account](contracts/payee_account)           | On-chain  | Smart account that the payee's wallet or passkey owns | The payee's USDC              |
 | [Cash-out policy](contracts/cashout_policy)        | On-chain  | Limits what Corridor's key can do with that account | Used requests                 |
-| [Service](service)                                 | Off-chain | Anchor quotes, payouts, relays Circle's messages    | The cash-out key              |
+| [Verifiers](contracts/webauthn_verifier)            | On-chain  | Check passkey and ed25519 signatures                | Nothing                       |
+| [Service](service)                                 | Off-chain | Anchor quotes, payouts, relays Circle's messages, pays fees for passkeys | The cash-out key, and XLM for fees |
 | [SDK](sdk) and [app](web)                          | Browser   | Build transactions, read the ledger                 | Nothing                       |
 
 ## A payment, step by step
@@ -65,11 +66,18 @@ Below the quorum, coin payments stop. Payments in USDC do not depend on oracles.
 `sha256(router | payee | index)`. The app can list a payee's requests without an indexer, and
 requests created at the same moment do not collide.
 
-**The cash-out key can only finish what the payee started.** The payee's wallet owns the account
+**The cash-out key can only finish what the payee started.** The payee owns the account
 and can withdraw any time. Corridor's key sits behind the policy, which allows three things: send
 one paid request's USDC to the anchor that request names, up to its amount, once, before the
 deadline; mark that request cashed out or held; and prove control of the account to the anchor.
 A stolen key cannot send the money anywhere else.
+
+**A payee needs no wallet.** A passkey can be the only owner of a payout account. The device signs
+each call, [webauthn_verifier](contracts/webauthn_verifier) checks the signature on the ledger, and
+the service pays the network fee. The service submits three calls only (`create_request`, `cancel`,
+`transfer`), only for our account code, and never with its own authority. The app does not trust it
+to create the account either: it compares the transaction on the ledger with the one it asked for.
+The address comes from the passkey's ID, so signing in on another device needs no database.
 
 ## Who is trusted with what
 
@@ -90,6 +98,9 @@ ledger shows both numbers, so a broken promise would be visible, but it is not p
 - One admin key. A mainnet deployment needs a multisig and a delay.
 - Public RPC servers keep about a week of events. After that, `verify` can still confirm that a
   transaction succeeded or failed, but not read its events.
+- A passkey works only on the domain where it was made. Finding its account from a new device needs
+  the service's public key for fees, so changing that key would need a migration.
+- A passkey account can receive and withdraw, but the checkout does not let it pay.
 - The service keeps its state in files, so it runs as a single instance. Payouts resume after a
   restart.
 - The heaviest call uses about 3% of the network's compute limit per transaction. `verify`

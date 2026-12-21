@@ -1,0 +1,44 @@
+# Everything the README says to do with your own copy, on a clean machine with
+# new keys. Takes about 20 minutes, so it runs by hand: Actions > From scratch.
+name: From scratch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  own-copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: stellar/stellar-cli@v30.1.0
+      - run: npm ci
+      - run: stellar contract build --locked
+      - run: npm run deploy
+      # The app has to work before the demo has recorded anything.
+      - run: npm run check
+      - run: npm run demo
+      - run: npm run attack
+      - run: npm run verify
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      # The real service, and through it the real test anchor.
+      - run: |
+          npm start > start.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf localhost:8787/v1/health; do sleep 1; done'
+          npm run e2e -w web
+        env: { E2E_LIVE: 1 }
+      - if: failure()
+        run: cat start.log || true

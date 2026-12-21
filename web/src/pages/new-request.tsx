@@ -124,11 +124,11 @@ function RequestForm({ address }: { address: string }) {
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
-    if (!current || floor === undefined || floorProblem) return;
+    if (!current || !wallet.payee || floor === undefined || floorProblem) return;
     setBusy(true);
     setError(undefined);
     try {
-      const tx = await corridor.createRequest(address, {
+      const tx = await corridor.createRequest(wallet.payee, {
         quote: current,
         floor: BigInt(floor),
         expires: new Date(Date.now() + hours * 3_600_000),
@@ -229,7 +229,7 @@ export default function NewRequest() {
       </div>
       {!address ? (
         <div className="card">
-          <ConnectWallet />
+          <ConnectWallet payee />
         </div>
       ) : account.data === undefined ? (
         <Skeleton lines={4} />

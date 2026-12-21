@@ -5,7 +5,7 @@
 // uses SEP-24. A real wallet opens SEP-24's form for the user; here
 // `fillTestForm` submits the test anchor's form directly, with test data.
 import { setTimeout as sleep } from "node:timers/promises";
-import { type AccountSigner, isFor, signEntry } from "@corridor/sdk/account";
+import { type AccountSigner, signEntries } from "@corridor/sdk/account";
 import { Address, xdr } from "@stellar/stellar-sdk";
 import { external, passphrase, server } from "./stellar.ts";
 
@@ -65,9 +65,7 @@ export async function signIn(signer: AccountSigner): Promise<string> {
   });
   let expiry = Math.max(...expiries);
   if (expiry === 0) expiry = (await server.getLatestLedger()).sequence + 60;
-  const signed = entries.flatMap((entry) =>
-    isFor(entry, signer.account) ? signEntry(entry, signer, expiry, passphrase) : [entry],
-  );
+  const signed = await signEntries(entries, signer, expiry, passphrase);
   const { token } = await call<{ token: string }>(`${BASE}/sep45/auth`, {
     method: "POST",
     body: JSON.stringify({

@@ -199,10 +199,10 @@ async function cashout() {
       buyer.publicKey(),
     );
 
-  let tx = withArgs(await transfer(), [from, elsewhere, usdc(asked)], c.signer, passphrase);
+  let tx = await withArgs(await transfer(), [from, elsewhere, usdc(asked)], c.signer, passphrase);
   const wrongAnchor = "Cash out to an anchor the payee did not choose";
   await blocked("A14", wrongAnchor, "AnchorNotAllowed", tx, buyer, policy);
-  tx = withArgs(await transfer(), [from, anchor, usdc(asked + 1n)], c.signer, passphrase);
+  tx = await withArgs(await transfer(), [from, anchor, usdc(asked + 1n)], c.signer, passphrase);
   await blocked("A15", "Cash out more than the request paid", "OverLimit", tx, buyer, policy);
 
   // A16 is not a forged transaction: the rate moves against the payee. The

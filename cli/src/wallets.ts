@@ -29,9 +29,11 @@ const ROLES = {
   payer: {},
   cashout: {},
   relayer: {},
+  /** Pays network fees for passkey accounts. */
+  sponsor: {},
 
   payPayee: { trusts: ["USDC"] },
-  payoutPayer: { needs: { USDC: 20n } },
+  payoutPayer: { needs: { USDC: 30n } },
   basePayee: { trusts: ["USDC"] },
   basePayer: { trusts: ["USDC"] },
   baseRelayer: {},

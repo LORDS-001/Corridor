@@ -5,6 +5,7 @@ import {
   contract,
   hash,
   nativeToScVal,
+  type Operation,
   rpc,
   StrKey,
   scValToNative,
@@ -23,10 +24,12 @@ import {
 } from "./account.ts";
 import { quoteBurn, routes, type SourceName } from "./burn.ts";
 import { concat, fromHex, toHex } from "./bytes.ts";
-import { type Network, testnet } from "./network.ts";
+import { landed, type Network, testnet } from "./network.ts";
+import { type PasskeyOwner, passkeySalt } from "./passkey.ts";
 
 export { fromHex, toHex } from "./bytes.ts";
 export { submit, TransactionFailed, testnet } from "./network.ts";
+export type { PasskeyOwner } from "./passkey.ts";
 
 /** One USDC on Stellar, which uses 7 decimals. */
 export const ONE = 10_000_000n;
@@ -77,7 +80,12 @@ export interface RequestEvent {
 /** The parts of deployments.json the client needs. */
 export interface Deployment {
   contracts: Record<
-    "router" | "priceGuard" | "cashoutPolicy" | "ed25519Verifier" | "demoPayeeAccount",
+    | "router"
+    | "priceGuard"
+    | "cashoutPolicy"
+    | "webauthnVerifier"
+    | "ed25519Verifier"
+    | "demoPayeeAccount",
     { id: string; wasmHash: string }
   >;
   coins: Record<string, { asset: string; contract: string }>;
@@ -90,6 +98,9 @@ export interface Deployment {
   };
   cashoutKey: string;
 }
+
+/** Who a payee is: a wallet's address (G...), or a passkey and the account it owns. */
+export type Payee = string | PasskeyOwner;
 
 export interface PaymentOption {
   chain: "stellar" | "base" | "ethereum" | "arc";
@@ -359,8 +370,12 @@ export class Corridor {
 
   // ---------- the payee's payout account ----------
 
-  /** The wallet's payout account. Every wallet has one address, known up front. */
+  /**
+   * The payout account of a wallet, whose address is known up front. A payout
+   * account (C...), which is how a passkey is known, stands for itself.
+   */
   payoutAccount(wallet: string) {
+    if (StrKey.isValidContract(wallet)) return wallet;
     return contractAddress(wallet, walletSalt(wallet, this.router), this.network.passphrase);
   }
 
@@ -372,20 +387,9 @@ export class Corridor {
 
   /** Deploys the wallet's payout account. Only needed once. */
   async createPayoutAccount(wallet: string): Promise<Transaction> {
-    const { contracts, external } = this.deployment;
-    const cashoutKey = await this.#cashoutKey();
-    const operation = createAccountOperation(wallet, walletSalt(wallet, this.router), {
-      wasmHash: contracts.demoPayeeAccount.wasmHash,
-      owner: delegatedSigner(wallet),
-      cashout: externalSigner(
-        contracts.ed25519Verifier.id,
-        new Uint8Array(StrKey.decodeEd25519PublicKey(cashoutKey)),
-      ),
-      policy: contracts.cashoutPolicy.id,
-      router: this.router,
-      usdc: external.usdc,
-      webAuth: [external.testAnchorWebAuth],
-    });
+    const salt = walletSalt(wallet, this.router);
+    const { cashoutKey } = await this.#config();
+    const operation = this.#accountOperation(wallet, salt, delegatedSigner(wallet), cashoutKey);
     const { server, passphrase } = this.network;
     const tx = new TransactionBuilder(await server.getAccount(wallet), {
       fee: "1000000",
@@ -397,16 +401,113 @@ export class Corridor {
     return server.prepareTransaction(tx);
   }
 
-  /** A request paid to the wallet's payout account, for the wallet to sign. */
+  #accountOperation(deployer: string, salt: Uint8Array, owner: xdr.ScVal, cashoutKey: string) {
+    const { contracts, external } = this.deployment;
+    return createAccountOperation(deployer, salt, {
+      wasmHash: contracts.demoPayeeAccount.wasmHash,
+      owner,
+      cashout: externalSigner(
+        contracts.ed25519Verifier.id,
+        new Uint8Array(StrKey.decodeEd25519PublicKey(cashoutKey)),
+      ),
+      policy: contracts.cashoutPolicy.id,
+      router: this.router,
+      usdc: external.usdc,
+      webAuth: [external.testAnchorWebAuth],
+    });
+  }
+
+  // ---------- payout accounts owned by a passkey ----------
+
+  /** The operation that creates a passkey's payout account. The service sends it. */
+  passkeyAccountOperation(input: {
+    sponsor: string;
+    cashoutKey: string;
+    credentialId: Uint8Array;
+    publicKey: Uint8Array;
+  }) {
+    const { sponsor, cashoutKey, credentialId, publicKey } = input;
+    const owner = externalSigner(this.deployment.contracts.webauthnVerifier.id, publicKey);
+    const salt = passkeySalt(credentialId, this.router);
+    return this.#accountOperation(sponsor, salt, owner, cashoutKey);
+  }
+
+  /**
+   * Has the service create the payout account of a new passkey, and pay for it.
+   * Checks that the account on the ledger is the one that was asked for, so a
+   * dishonest service cannot slip in another owner.
+   */
+  async createPasskeyAccount(credentialId: Uint8Array, publicKey: Uint8Array) {
+    const { sponsor, cashoutKey } = await this.#config();
+    const { hash } = await this.#call<{ hash: string }>("/v1/accounts", {
+      credential_id: toHex(credentialId),
+      public_key: toHex(publicKey),
+    });
+    const { envelopeXdr } = await landed(this.network, hash);
+    const sent = TransactionBuilder.fromXDR(envelopeXdr, this.network.passphrase);
+    const [created] = sent.operations as Operation.InvokeHostFunction[];
+    const asked = this.passkeyAccountOperation({ sponsor, cashoutKey, credentialId, publicKey });
+    if (asked.body.type !== "invokeHostFunction") throw new Error("unreachable");
+    const [got, wanted] = [created.func, asked.body.invokeHostFunctionOp.hostFunction];
+    if (toHex(got.toXDR()) !== toHex(wanted.toXDR())) {
+      throw new Error("The service created another account than the one asked for. Do not use it.");
+    }
+    return { account: this.#passkeyAccount(sponsor, credentialId), sponsor };
+  }
+
+  /** Finds the account of a passkey made earlier, perhaps on another device. */
+  async findPasskeyAccount(credentialId: Uint8Array, by?: string) {
+    const sponsor = by ?? (await this.#config()).sponsor;
+    const account = this.#passkeyAccount(sponsor, credentialId);
+    if (!(await this.hasPayoutAccount(account))) return undefined;
+    const publicKey = await this.passkeyOf(account);
+    if (!publicKey) throw new Error("This account is not owned by a passkey");
+    return { account, sponsor, publicKey };
+  }
+
+  /** The passkey that alone owns a payout account, if a passkey does. */
+  async passkeyOf(account: string): Promise<Uint8Array | undefined> {
+    const client = await this.#client(account);
+    const { result } = await contract.Client.invoke<{ signers: contract.Union<unknown[]>[] }>(
+      client,
+      "get_context_rule",
+      { context_rule_id: RULE.owner },
+    );
+    const [{ tag, values }, ...others] = result.signers;
+    const [verifier, publicKey] = values ?? [];
+    const { id } = this.deployment.contracts.webauthnVerifier;
+    if (tag !== "External" || verifier !== id || others.length) return undefined;
+    return new Uint8Array(publicKey as Uint8Array);
+  }
+
+  #passkeyAccount = (sponsor: string, credentialId: Uint8Array) =>
+    contractAddress(sponsor, passkeySalt(credentialId, this.router), this.network.passphrase);
+
+  /** Sends a call that a passkey signed. The service pays the network fee. */
+  async sendSponsored(tx: Transaction): Promise<{ hash: string; value?: xdr.ScVal }> {
+    const { hash } = await this.#call<{ hash: string }>("/v1/sponsor", { xdr: tx.toXDR() });
+    return { hash, value: (await landed(this.network, hash)).returnValue };
+  }
+
+  /** The hash of the code a contract runs. */
+  async wasmHash(id: string): Promise<string | undefined> {
+    const { executable } = await this.network.server.getContractInstance(id);
+    if (executable.type !== "contractExecutableWasm") return undefined;
+    return toHex(executable.wasmHash.toBytes());
+  }
+
+  // ---------- what a payee signs ----------
+
+  /** A request paid to the payee's payout account, for the payee to sign. */
   createRequest(
-    wallet: string,
+    owner: Payee,
     input: { quote: Quote; floor: bigint; expires: Date; maxSlippageBps?: number },
   ): Promise<Transaction> {
     const { quote, floor, expires } = input;
     const seconds = (at: Date) => BigInt(Math.floor(at.getTime() / 1_000));
     const quoteExpires = new Date(Math.min(Date.parse(quote.expiresAt), expires.getTime()));
-    return this.#asPayee(wallet, "create_request", {
-      payee: this.payoutAccount(wallet),
+    return this.#asPayee(owner, "create_request", {
+      payee: this.#accountOf(owner),
       input: {
         fiat_code: quote.fiat,
         fiat_amount: BigInt(quote.fiatAmount),
@@ -421,17 +522,20 @@ export class Corridor {
     });
   }
 
-  cancel = (wallet: string, id: string) => this.#asPayee(wallet, "cancel", { id: fromHex(id) });
+  cancel = (owner: Payee, id: string) => this.#asPayee(owner, "cancel", { id: fromHex(id) });
 
-  /** Moves USDC out of the payout account. The wallet owns it and may do this any time. */
-  withdraw(wallet: string, to: string, amount: bigint): Promise<Transaction> {
+  /** Moves USDC out of the payout account. The payee owns it and may do this any time. */
+  withdraw(owner: Payee, to: string, amount: bigint): Promise<Transaction> {
     const args = [
-      new Address(this.payoutAccount(wallet)).toScVal(),
+      new Address(this.#accountOf(owner)).toScVal(),
       new Address(to).toScVal(),
       nativeToScVal(amount, { type: "i128" }),
     ];
-    return this.#signAsPayee(wallet, this.deployment.external.usdc, "transfer", args);
+    return this.#signAsPayee(owner, this.deployment.external.usdc, "transfer", args);
   }
+
+  #accountOf = (owner: Payee) =>
+    typeof owner === "string" ? this.payoutAccount(owner) : owner.account;
 
   /** A coin's balance, or undefined for an account that does not accept the coin. */
   async balance(coin: string, holder: string): Promise<bigint | undefined> {
@@ -451,15 +555,20 @@ export class Corridor {
       deadline: BigInt(Math.floor(Date.now() / 1_000) + 600),
     });
 
-  async #asPayee(wallet: string, method: string, args: Args) {
+  async #asPayee(owner: Payee, method: string, args: Args) {
     const router = await this.#client(this.router);
     const values = router.spec.funcArgsToScVals(method, args);
-    return this.#signAsPayee(wallet, this.router, method, values);
+    return this.#signAsPayee(owner, this.router, method, values);
   }
 
-  #signAsPayee(wallet: string, callee: string, method: string, args: xdr.ScVal[]) {
-    const signer = { account: this.payoutAccount(wallet), rule: RULE.owner, wallet };
-    return buildAsAccount(this.network, { contract: callee, method, args }, signer, wallet).catch(
+  #signAsPayee(owner: Payee, callee: string, method: string, args: xdr.ScVal[]) {
+    const as = { account: this.#accountOf(owner), rule: RULE.owner };
+    const verifier = this.deployment.contracts.webauthnVerifier.id;
+    const [signer, source] =
+      typeof owner === "string"
+        ? [{ ...as, wallet: owner }, owner]
+        : [{ ...as, verifier, passkey: owner }, owner.sponsor];
+    return buildAsAccount(this.network, { contract: callee, method, args }, signer, source).catch(
       refused(this.#clients.get(callee)),
     );
   }
@@ -506,12 +615,19 @@ export class Corridor {
     return this.#call(`/v1/quotes?${query}`);
   }
 
-  /** The key that will send payouts: the service's own, limited by cashout_policy. */
-  async #cashoutKey(): Promise<string> {
-    if (!this.hasService) return this.deployment.cashoutKey;
-    const config = await this.#call<{ router: string; cashoutKey: string }>("/v1/config");
-    if (config.router !== this.router) throw new Error("The service runs on another deployment");
-    return config.cashoutKey;
+  /**
+   * The service's own keys: `cashoutKey` sends payouts, limited by
+   * cashout_policy, and `sponsor` pays the network fees of passkey accounts.
+   */
+  async #config(): Promise<{ cashoutKey: string; sponsor: string }> {
+    if (!this.hasService) return { cashoutKey: this.deployment.cashoutKey, sponsor: "" };
+    const { router, ...keys } = await this.#call<{
+      router: string;
+      cashoutKey: string;
+      sponsor: string;
+    }>("/v1/config");
+    if (router !== this.router) throw new Error("The service runs on another deployment");
+    return keys;
   }
 
   progress = (id: string) => this.#call<Progress>(`/v1/requests/${id}`);

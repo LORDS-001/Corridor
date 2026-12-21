@@ -74,12 +74,12 @@ function StellarPayment({ request, option }: { request: PaymentRequest; option: 
       setBusy(undefined);
     }
   };
-  const { address } = wallet;
-  if (!address) return <ConnectWallet />;
+  const { payer } = wallet;
+  if (!payer) return <ConnectWallet />;
   const pay = async () => {
     // Prices move, so take the amount fresh.
     const amount = await corridor.coinAmount(option.contract, request.usdcRequired);
-    await wallet.send(await corridor.pay(address, request, option.contract, amount));
+    await wallet.send(await corridor.pay(payer, request, option.contract, amount));
   };
   return (
     <div className="stack">

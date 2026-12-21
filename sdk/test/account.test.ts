@@ -37,8 +37,8 @@ const entry = new xdr.SorobanAuthorizationEntry({
 });
 const sign = (signer: AccountSigner) => signEntry(entry, signer, 100, Networks.TESTNET);
 
-test("a key signs one entry, valid until the given ledger", () => {
-  const [signed, ...rest] = sign({ account, rule: RULE.cashout, verifier, key });
+test("a key signs one entry, valid until the given ledger", async () => {
+  const [signed, ...rest] = await sign({ account, rule: RULE.cashout, verifier, key });
   assert.equal(rest.length, 0);
   assert.ok(isFor(signed, account));
   assert.ok(!isFor(signed, router));
@@ -47,9 +47,9 @@ test("a key signs one entry, valid until the given ledger", () => {
   assert.equal(address.signatureExpirationLedger, 100);
 });
 
-test("a wallet approves through a second entry that its transaction covers", () => {
+test("a wallet approves through a second entry that its transaction covers", async () => {
   const wallet = key.publicKey();
-  const [, approval, ...rest] = sign({ account, rule: RULE.owner, wallet });
+  const [, approval, ...rest] = await sign({ account, rule: RULE.owner, wallet });
   assert.equal(rest.length, 0);
   assert.equal(approval.credentials.type, "sorobanCredentialsSourceAccount");
   const fn = approval.rootInvocation.function;

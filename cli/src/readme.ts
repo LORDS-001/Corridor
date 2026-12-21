@@ -75,6 +75,8 @@ const tables: Record<string, string> = {
       ["USDC sent to the anchor by the payee's smart account", tx(landed.payout)],
       ["Payout recorded on the request", tx(landed.recorded)],
       ["Rate fell below the floor: held, the payee keeps the USDC", tx(cashout("held").held)],
+      ["Request made with a passkey: no wallet, no XLM", tx(cashout("passkey").created)],
+      ["Its payout to the anchor", tx(cashout("passkey").payout)],
     ],
   ),
   attacks: table(

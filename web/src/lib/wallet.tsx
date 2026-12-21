@@ -1,6 +1,6 @@
-// The connected Stellar wallet: a real one through Stellar Wallets Kit, or a
-// throwaway test wallet that lives in this browser.
-import { submit } from "@corridor/sdk";
+// Who is using the app: a Stellar wallet through Stellar Wallets Kit, a passkey
+// that owns a payout account, or a throwaway test wallet in this browser.
+import { fromHex, type Payee, submit, toHex } from "@corridor/sdk";
 import {
   Asset,
   Keypair,
@@ -12,19 +12,32 @@ import {
 } from "@stellar/stellar-sdk";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { corridor, deployment } from "./corridor.ts";
+import { createPasskey, pickPasskey, signWith } from "./passkey.ts";
 
 const SESSION = "corridor.wallet";
 const TEST_KEY = "corridor.test-wallet";
 
-type Session = { kind: "test"; address: string } | { kind: "kit"; address: string; id: string };
+type Session =
+  | { kind: "test"; address: string }
+  | { kind: "kit"; address: string; id: string }
+  /** `address` is the payout account itself. `id` and `publicKey` are hex. */
+  | { kind: "passkey"; address: string; id: string; publicKey: string; sponsor: string };
 
 export interface Wallet {
   address?: string;
-  isTest: boolean;
+  kind?: Session["kind"];
+  /** The wallet as a payer. A passkey only owns a payout account, so it cannot pay. */
+  payer?: string;
+  /** The wallet as a payee, for the SDK to sign with. */
+  payee?: Payee;
   /** Opens the wallet picker. Resolves to the address. */
   connect(): Promise<string>;
   /** Uses this browser's test wallet, creating and funding it the first time. */
   connectTest(): Promise<string>;
+  /** Makes a passkey on this device, and the payout account it owns. */
+  createPasskey(): Promise<string>;
+  /** Signs in with a passkey made earlier. */
+  signInWithPasskey(): Promise<string>;
   disconnect(): void;
   /** Asks the wallet to sign, sends the transaction and waits for the ledger. */
   send(tx: Transaction): Promise<{ hash: string; value?: xdr.ScVal }>;
@@ -79,7 +92,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const wallet = useMemo<Wallet>(
     () => ({
       address: session?.address,
-      isTest: session?.kind === "test",
+      kind: session?.kind,
+      payer: session?.kind === "passkey" ? undefined : session?.address,
+      payee:
+        session?.kind === "passkey"
+          ? {
+              account: session.address,
+              sponsor: session.sponsor,
+              publicKey: fromHex(session.publicKey),
+              sign: signWith(session.id),
+            }
+          : session?.address,
       async connect() {
         const { selectedModule, authModal } = await getKit().then((k) => ({
           selectedModule: () => k.selectedModule,
@@ -95,12 +118,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         open({ kind: "test", address });
         return address;
       },
+      async createPasskey() {
+        const { id, publicKey } = await createPasskey();
+        const { account, sponsor } = await corridor.createPasskeyAccount(fromHex(id), publicKey);
+        open({ kind: "passkey", address: account, id, publicKey: toHex(publicKey), sponsor });
+        return account;
+      },
+      async signInWithPasskey() {
+        const id = await pickPasskey();
+        const found = await corridor.findPasskeyAccount(fromHex(id));
+        if (!found) throw new Error("This passkey has no Corridor account yet. Create a new one.");
+        const { account, sponsor, publicKey } = found;
+        open({ kind: "passkey", address: account, id, publicKey: toHex(publicKey), sponsor });
+        return account;
+      },
       disconnect() {
         if (session?.kind === "kit") void getKit().then((k) => k.disconnect());
         open(undefined);
       },
       async send(tx) {
         if (!session) throw new Error("Connect a wallet first");
+        if (session.kind === "passkey") return corridor.sendSponsored(tx);
         if (session.kind === "test") {
           tx.sign(testKey());
           return submit(corridor.network, tx);

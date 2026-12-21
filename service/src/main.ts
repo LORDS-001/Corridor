@@ -27,11 +27,12 @@ import {
   read,
   rpcUrl,
 } from "@corridor/cli/stellar.ts";
-import { Corridor, type PaymentRequest, type Progress, type Quote } from "@corridor/sdk";
+import { Corridor, fromHex, type PaymentRequest, type Progress, type Quote } from "@corridor/sdk";
 import { isSource, type SourceName, sources } from "@corridor/sdk/cctp";
 import { StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { BadRequest, type Call, type Route, serve } from "./http.ts";
 import { Payouts } from "./payouts.ts";
+import { Sponsor } from "./sponsor.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
 /** The test anchor's limits per withdrawal, in USDC. */
@@ -43,10 +44,24 @@ const log = (event: string, fields: Record<string, unknown>) =>
 
 const corridor = new Corridor({ deployment: loadDeployment(), rpcUrl });
 const { server } = corridor.network;
+const {
+  relayer: relayerKey,
+  cashout: cashoutKey,
+  sponsor: sponsorKey,
+} = await accounts("relayer", "cashout", "sponsor");
+const sponsor = new Sponsor(corridor, sponsorKey, cashoutKey.publicKey());
 
 // ---------- input checks ----------
 
 const requestId = ({ params: [id] }: Call) => id.toLowerCase();
+
+function hexBytes(body: Call["body"], field: string): Uint8Array {
+  const value = body[field];
+  if (typeof value !== "string" || !/^([0-9a-f]{2})+$/.test(value)) {
+    throw new BadRequest(`\`${field}\` must be lowercase hex`);
+  }
+  return fromHex(value);
+}
 
 async function knownRequest(call: Call): Promise<PaymentRequest> {
   const request = await corridor.request(requestId(call));
@@ -179,7 +194,6 @@ async function watchPayments(): Promise<never> {
 // ---------- payments from other chains ----------
 
 const burns = store<NonNullable<Progress["burn"]>>("burns.json");
-const { relayer: relayerKey, cashout: cashoutKey } = await accounts("relayer", "cashout");
 const relayer = new Relayer(
   await connect(corridor.router, relayerKey),
   Object.keys(sources) as SourceName[],
@@ -243,8 +257,20 @@ const routes: Route[] = [
   [
     "GET",
     /^\/v1\/config$/,
-    async () => ({ router: corridor.router, cashoutKey: cashoutKey.publicKey() }),
+    async () => ({
+      router: corridor.router,
+      cashoutKey: cashoutKey.publicKey(),
+      sponsor: sponsorKey.publicKey(),
+    }),
   ],
+  // For payees who sign with a passkey: the service pays their network fees.
+  [
+    "POST",
+    /^\/v1\/accounts$/,
+    async ({ body }) =>
+      sponsor.createAccount(hexBytes(body, "credential_id"), hexBytes(body, "public_key")),
+  ],
+  ["POST", /^\/v1\/sponsor$/, async ({ body }) => sponsor.sponsor(String(body.xdr))],
   ["GET", /^\/v1\/quotes$/, quote],
   ["POST", /^\/v1\/requests\/prepare$/, prepare],
   ["GET", new RegExp(`${REQUEST}$`), async (call) => progress(requestId(call))],

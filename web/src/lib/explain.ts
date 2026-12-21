@@ -63,6 +63,12 @@ export function explain(error: unknown): Explanation {
   }
   const message =
     error instanceof Error ? error.message : String((error as Error)?.message ?? error);
+  if (error instanceof DOMException && error.name === "NotAllowedError") {
+    return {
+      title: "The passkey was not used",
+      detail: `You closed the prompt, or it timed out. ${NOTHING_MOVED}`,
+    };
+  }
   if (/reject|denied|declin|cancel|closed the modal/i.test(message)) {
     return { title: "Cancelled in the wallet", detail: NOTHING_MOVED };
   }

@@ -116,7 +116,7 @@ export default function RequestPage({ id }: { id: string }) {
                 Try the payout again
               </Button>
               <Link href="/app/payouts" className="btn secondary">
-                Move the USDC to my wallet
+                Move the USDC out
               </Link>
             </div>
           )}
@@ -151,7 +151,7 @@ export default function RequestPage({ id }: { id: string }) {
                 kind="danger"
                 busy={busy === "cancel" && "Cancelling"}
                 onClick={() =>
-                  act("cancel", async () => wallet.send(await corridor.cancel(wallet.address!, id)))
+                  act("cancel", async () => wallet.send(await corridor.cancel(wallet.payee!, id)))
                 }
               >
                 Cancel this request

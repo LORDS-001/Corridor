@@ -39,7 +39,7 @@ export default function Lab() {
         </thead>
         <tbody>
           {attacks.map((a) => {
-            const code = "code" in a ? a.code : undefined;
+            const { code } = a;
             return (
               <tr key={a.id}>
                 <td className="mono">{a.id}</td>

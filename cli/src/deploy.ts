@@ -216,6 +216,7 @@ for (const { asset, token, hasPool } of coins) {
 // ---------- cash-out ----------
 
 const verifier = await deploy("ed25519_verifier", await upload("ed25519_verifier"));
+const passkeys = await deploy("webauthn_verifier", await upload("webauthn_verifier"));
 const policy = await deploy("cashout_policy", await upload("cashout_policy"));
 const accountWasm = await upload("payee_account");
 
@@ -251,6 +252,7 @@ saveDeployment({
     testPriceFeedA: { ...feedA, testOnly: true },
     testPriceFeedB: { ...feedB, testOnly: true },
     ed25519Verifier: verifier,
+    webauthnVerifier: passkeys,
     cashoutPolicy: policy,
     demoPayeeAccount: payeeAccount,
   },

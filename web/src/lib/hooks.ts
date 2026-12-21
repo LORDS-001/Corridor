@@ -68,8 +68,8 @@ export function useRequest(id: string) {
 
 /** What deployments.json knows about the demo's own requests. */
 function recorded(id: string): Progress {
-  const paid = deployment.cctp.find((p) => p.request === id && p.outcome === "settled");
-  const payout = deployment.cashouts.find((c) => c.request === id && c.outcome === "landed");
+  const paid = deployment.cctp?.find((p) => p.request === id && p.outcome === "settled");
+  const payout = deployment.cashouts?.find((c) => c.request === id && c.payout);
   return {
     burn: paid && {
       source: paid.source,

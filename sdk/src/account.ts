@@ -1,7 +1,7 @@
 // Payee smart accounts (OpenZeppelin smart accounts, see contracts/payee_account).
 //
-// The payee owns the account through rule 0, with a normal Stellar wallet or
-// an ed25519 key. Corridor's cash-out key acts through rule 1, where
+// The payee owns the account through rule 0, with a normal Stellar wallet, a
+// passkey or an ed25519 key. Corridor's cash-out key acts through rule 1, where
 // cashout_policy limits it to sending a paid request's USDC to its anchor.
 import {
   Address,
@@ -22,6 +22,14 @@ import type { Network } from "./network.ts";
 
 export const RULE = { owner: 0, cashout: 1 } as const;
 
+/** A passkey. The device asks its owner before each signature. */
+export interface PasskeySigner {
+  /** The uncompressed P-256 key, 65 bytes. */
+  publicKey: Uint8Array;
+  /** Signs a digest. Resolves to what webauthn_verifier reads (see passkey.ts). */
+  sign(digest: Uint8Array): Promise<Uint8Array>;
+}
+
 /** Who signs for a smart account, and under which of its rules. */
 export type AccountSigner = {
   /** The smart account (C...). */
@@ -30,19 +38,20 @@ export type AccountSigner = {
 } & (
   | { /** The verifier contract the key is registered with. */ verifier: string; key: Keypair }
   | { /** The wallet (G...). It must also be the transaction's source. */ wallet: string }
+  | { /** The verifier contract for passkeys. */ verifier: string; passkey: PasskeySigner }
 );
 
 const sym = (s: string) => xdr.ScVal.scvSymbol(s);
 const address = (id: string) => new Address(id).toScVal();
 /** Structs are encoded as maps sorted by field name. */
-const struct = (fields: Record<string, xdr.ScVal>) =>
+export const struct = (fields: Record<string, xdr.ScVal>) =>
   xdr.ScVal.scvMap(
     Object.keys(fields)
       .sort()
       .map((name) => new xdr.ScMapEntry({ key: sym(name), val: fields[name] })),
   );
 
-/** `Signer::External`: an ed25519 key, checked by a verifier contract. */
+/** `Signer::External`: a key of any kind, checked by a verifier contract. */
 export const externalSigner = (verifier: string, publicKey: Uint8Array) =>
   xdr.ScVal.scvVec([sym("External"), address(verifier), xdr.ScVal.scvBytes(publicKey)]);
 
@@ -67,16 +76,46 @@ export const isFor = (entry: xdr.SorobanAuthorizationEntry, account: string) => 
   return !!credentials && Address.fromScAddress(credentials.address).toString() === account;
 };
 
+/** The signer as the account knows it, and its signature. */
+async function sign(
+  signer: AccountSigner,
+  digest: Uint8Array,
+): Promise<[id: xdr.ScVal, signature: Uint8Array]> {
+  // The network asks the wallet itself, so there is nothing to sign here.
+  if ("wallet" in signer) return [delegatedSigner(signer.wallet), new Uint8Array()];
+  if ("passkey" in signer) {
+    const { publicKey, sign } = signer.passkey;
+    return [externalSigner(signer.verifier, publicKey), await sign(digest)];
+  }
+  return [externalSigner(signer.verifier, signer.key.rawPublicKey()), signer.key.sign(digest)];
+}
+
+/** Signs the smart account's entries and leaves the others as they are. */
+export async function signEntries(
+  entries: xdr.SorobanAuthorizationEntry[],
+  signer: AccountSigner,
+  validUntil: number,
+  passphrase: string,
+): Promise<xdr.SorobanAuthorizationEntry[]> {
+  const signed: xdr.SorobanAuthorizationEntry[] = [];
+  // One at a time: a device shows one passkey prompt at once.
+  for (const entry of entries) {
+    const ours = isFor(entry, signer.account);
+    signed.push(...(ours ? await signEntry(entry, signer, validUntil, passphrase) : [entry]));
+  }
+  return signed;
+}
+
 /**
  * Signs an authorization entry of the smart account. Returns every entry the
  * transaction needs for it: a wallet's approval is a second entry.
  */
-export function signEntry(
+export async function signEntry(
   entry: xdr.SorobanAuthorizationEntry,
   signer: AccountSigner,
   validUntil: number,
   passphrase: string,
-): xdr.SorobanAuthorizationEntry[] {
+): Promise<xdr.SorobanAuthorizationEntry[]> {
   const credentials = addressCredentials(entry.credentials);
   if (!credentials) throw new Error(`cannot sign ${entry.credentials.type} credentials`);
   const ruleIds = xdr.ScVal.scvVec(
@@ -93,13 +132,7 @@ export function signEntry(
     signature_payload: xdr.ScVal.scvBytes(payload),
   });
 
-  const [id, signature] =
-    "wallet" in signer
-      ? [delegatedSigner(signer.wallet), new Uint8Array()]
-      : [
-          externalSigner(signer.verifier, signer.key.rawPublicKey()),
-          signer.key.sign(hash(preimage.toXDR())),
-        ];
+  const [id, signature] = await sign(signer, hash(preimage.toXDR()));
   const signed = new xdr.SorobanAddressCredentials({
     address: credentials.address,
     nonce: credentials.nonce,
@@ -163,9 +196,7 @@ export async function buildAsAccount(
 
   // Wallets make people read before they sign, so leave about ten minutes.
   const validUntil = (await server.getLatestLedger()).sequence + 120;
-  const auth = (recorded.result?.auth ?? []).flatMap((entry) =>
-    isFor(entry, signer.account) ? signEntry(entry, signer, validUntil, passphrase) : [entry],
-  );
+  const auth = await signEntries(recorded.result?.auth ?? [], signer, validUntil, passphrase);
   const { func } = draft.operations[0] as Operation.InvokeHostFunction;
   const signed = TransactionBuilder.cloneFrom(draft)
     .clearOperations()
@@ -180,19 +211,23 @@ export async function buildAsAccount(
  * its footprint and fees. For the attack lab: a call the account's policy
  * refuses cannot be simulated, so it starts from one it accepts.
  */
-export function withArgs(
+export async function withArgs(
   prepared: Transaction,
   args: xdr.ScVal[],
   signer: AccountSigner,
   passphrase: string,
-): Transaction {
+): Promise<Transaction> {
   const op = prepared.operations[0] as Operation.InvokeHostFunction;
   if (op.func.type !== "hostFunctionTypeInvokeContract") throw new Error("not a contract call");
   const { contractAddress, functionName } = op.func.invokeContract;
   const call = new xdr.InvokeContractArgs({ contractAddress, functionName, args });
-  const auth = (op.auth ?? []).flatMap((entry) => {
+  const auth: xdr.SorobanAuthorizationEntry[] = [];
+  for (const entry of op.auth ?? []) {
     const expiry = addressCredentials(entry.credentials)?.signatureExpirationLedger;
-    if (expiry === undefined || !isFor(entry, signer.account)) return [entry];
+    if (expiry === undefined || !isFor(entry, signer.account)) {
+      auth.push(entry);
+      continue;
+    }
     const changed = new xdr.SorobanAuthorizationEntry({
       credentials: entry.credentials,
       rootInvocation: new xdr.SorobanAuthorizedInvocation({
@@ -200,8 +235,8 @@ export function withArgs(
         subInvocations: entry.rootInvocation.subInvocations,
       }),
     });
-    return signEntry(changed, signer, expiry, passphrase);
-  });
+    auth.push(...(await signEntry(changed, signer, expiry, passphrase)));
+  }
   // cloneFrom drops the footprint, so copy it here.
   const envelope = prepared.toEnvelope();
   const ext = envelope.type === "envelopeTypeTx" ? envelope.value.tx.ext : undefined;
