@@ -24,10 +24,10 @@ attack failed for the stated reason.
 <!-- key: written by npm run readme -->
 | What | Where |
 | --- | --- |
-| Router | [`CBLIYT…BUJM`](https://stellar.expert/explorer/testnet/contract/CBLIYTQUN6U3ULQTSFZDIEI4DXZO5YBENESO4QFDVODYYVY4DVJKBUJM) |
-| A payment from Arc, settled on Stellar | [`f6cb64b9…`](https://stellar.expert/explorer/testnet/tx/f6cb64b9af96c98132fdd91267b83aa6f6a41193568b4a1bb143ce1034c14e07) |
-| An anchor payout under the on-chain policy | [`719b8a07…`](https://stellar.expert/explorer/testnet/tx/719b8a071bcac460702bdd04a005e31a6479932b0735825ae5202836d62473bb) |
-| A depegged coin, refused | [`fba79a70…`](https://stellar.expert/explorer/testnet/tx/fba79a7068fe4145d336b9f0541a89b955d6ed38ef1e8d32bac98d89ce9c9d58) |
+| Router | [`CCZTPE…WYVF`](https://stellar.expert/explorer/testnet/contract/CCZTPEYRWWTPZNJA76QM6TXXH56XWZPVIY45LH3DHCXWTSMQVGDVWYVF) |
+| A payment from Base, settled on Stellar | [`604dd46b…`](https://stellar.expert/explorer/testnet/tx/604dd46bad95d8036681040043f66ceb01ba8fde003567330de9eed5b741cf44) |
+| An anchor payout under the on-chain policy | [`87bd6e12…`](https://stellar.expert/explorer/testnet/tx/87bd6e129a41d2232fdf4d7722374a88c516d4f6465483978092f4b1f3f6d879) |
+| A depegged coin, refused | [`54eb7258…`](https://stellar.expert/explorer/testnet/tx/54eb7258b2e246a1433b566c8c3b1a25143cd851dc11da66a0eced4f2f4bea5a) |
 <!-- /key -->
 
 Every address and hash is in [deployments.json](deployments.json), which the scripts write.
@@ -46,16 +46,16 @@ Each row is a real testnet transaction.
 <!-- steps: written by npm run readme -->
 | Step | Transaction |
 | --- | --- |
-| Request paid in USDC on Stellar | [`beedbb5a…`](https://stellar.expert/explorer/testnet/tx/beedbb5ab8cfef068a43eb6978c41c3d5c22ac2d71f1e1b96ca9f2212564bbc3) |
-| Paid in another coin: price checked, swapped, change returned | [`54c51bed…`](https://stellar.expert/explorer/testnet/tx/54c51beda85d42725e51b1a1ddbbf3b46f534dd1e561a36c50776ce9f6c1ae1f) |
-| USDC burned on Arc | [`0x30531d5a…`](https://explorer.testnet.arc.io/tx/0x30531d5a38973fb66113def68a873f2110497d85d22efb3776dd816f6d817655) |
-| The same payment settled on Stellar | [`f6cb64b9…`](https://stellar.expert/explorer/testnet/tx/f6cb64b9af96c98132fdd91267b83aa6f6a41193568b4a1bb143ce1034c14e07) |
-| USDC burned on Base | [`0x3459227b…`](https://sepolia.basescan.org/tx/0x3459227b9fcc1392491f34d0667889b9cfae324f8fd5abe7732c93940fcd0ab7) |
-| The same payment settled on Stellar | [`cdf5470d…`](https://stellar.expert/explorer/testnet/tx/cdf5470dab48055369558bfe4e76fd2aee2ef1db3efe47b0403101ab0afdb5c9) |
-| Request closed while money was on its way: payer refunded | [`84803fe3…`](https://stellar.expert/explorer/testnet/tx/84803fe36e6da96d106d2db2615a6a15355a242b54c73afe3ba2ff9b7327b5fa) |
-| USDC sent to the anchor by the payee's smart account | [`719b8a07…`](https://stellar.expert/explorer/testnet/tx/719b8a071bcac460702bdd04a005e31a6479932b0735825ae5202836d62473bb) |
-| Payout recorded on the request | [`fae31f7c…`](https://stellar.expert/explorer/testnet/tx/fae31f7cc3a4ca01005bb1622bd28629612338ba2a8c466b0a5beac7689390c8) |
-| Rate fell below the floor: held, the payee keeps the USDC | [`9d5c2a0a…`](https://stellar.expert/explorer/testnet/tx/9d5c2a0a774f4607444c21f17e433462926ecc96ac4a5d689dc5af6be5820b30) |
+| Request paid in USDC on Stellar | [`0543c5af…`](https://stellar.expert/explorer/testnet/tx/0543c5af043a66151b7207d47146ef0e220fae9747a029a462e042bb9ed68942) |
+| Paid in another coin: price checked, swapped, change returned | [`d40ecbec…`](https://stellar.expert/explorer/testnet/tx/d40ecbecf049810cb959b116fba0e18643aca187a75920aaedac90891377bec8) |
+| USDC burned on Base | [`0xa983db02…`](https://sepolia.basescan.org/tx/0xa983db025f8aff71ddc62aa8d19bfc48ff805948d1e1d3575f3fe89e0fd6398b) |
+| The same payment settled on Stellar | [`604dd46b…`](https://stellar.expert/explorer/testnet/tx/604dd46bad95d8036681040043f66ceb01ba8fde003567330de9eed5b741cf44) |
+| USDC burned on Arc | [`0x38440616…`](https://explorer.testnet.arc.io/tx/0x3844061693adf08eb80f901cc37825079909fa50fa95c40589fdd483c423d57b) |
+| The same payment settled on Stellar | [`830803b4…`](https://stellar.expert/explorer/testnet/tx/830803b4f76b82a83d54d3aa2c2a2440c577319f89c8205529919983914c45f4) |
+| Request closed while money was on its way: payer refunded | [`bc28c763…`](https://stellar.expert/explorer/testnet/tx/bc28c763373637a8bb705a926c4d65ae7ddddad62b463435e541473052d6ff36) |
+| USDC sent to the anchor by the payee's smart account | [`87bd6e12…`](https://stellar.expert/explorer/testnet/tx/87bd6e129a41d2232fdf4d7722374a88c516d4f6465483978092f4b1f3f6d879) |
+| Payout recorded on the request | [`f97ea1e9…`](https://stellar.expert/explorer/testnet/tx/f97ea1e901f6d4e5397d4c654dc97bdac28fdd2fe1bd6b6a7cfa7b69ab93bef2) |
+| Rate fell below the floor: held, the payee keeps the USDC | [`ac3bb562…`](https://stellar.expert/explorer/testnet/tx/ac3bb562169b4f408caaf719839d30af0b06f5c3e3c6ec7ea0737bc78e24a28b) |
 <!-- /steps -->
 
 ## Attack lab
@@ -66,22 +66,22 @@ fail in simulation, so the lab signs and submits them anyway. Each one failed on
 <!-- attacks: written by npm run readme -->
 | # | Attempt | Stopped by | Result | Transaction |
 | --- | --- | --- | --- | --- |
-| A1 | Pay with a coin trading at $0.95 | Price guard | PegBroken #101 | [`fba79a70…`](https://stellar.expert/explorer/testnet/tx/fba79a7068fe4145d336b9f0541a89b955d6ed38ef1e8d32bac98d89ce9c9d58) |
-| A2 | Pay while an oracle price is stale | Price guard | StaleOracle #102 | [`deb04e5e…`](https://stellar.expert/explorer/testnet/tx/deb04e5e013ab3c5072d836dc5ace2b58d60aa72dda0fcb3ae5dc5a3be30eb2f) |
-| A3 | Pay while the oracles disagree | Price guard | QuorumFailed #103 | [`78cbf916…`](https://stellar.expert/explorer/testnet/tx/78cbf9162dd703e80c8cbe6d78a3e392fa0394b5b94b5dda89f286a49c157511) |
-| A4 | Pay through a manipulated pool | Price guard | RateDeviation #104 | [`27696d9d…`](https://stellar.expert/explorer/testnet/tx/27696d9d79aa995bb09a05c6246e1187aca6782dfa48257c624801ba72712a0d) |
-| A5 | Take a swap below the payer's minimum | Router | SlippageExceeded #10 | [`0c6a7a9a…`](https://stellar.expert/explorer/testnet/tx/0c6a7a9a6f099ba40dbb744260801dc4299380231532d00121fcad2e7aff9a09) |
-| A6 | Pay after the deadline | Router | RequestExpired #5 | [`00695cc1…`](https://stellar.expert/explorer/testnet/tx/00695cc1d6d17707ca3c4bf3ffc314de537cff6374105461110aff32c932852a) |
-| A7 | Pay a request that is already paid | Router | NotOpen #7 | [`0d82ca1f…`](https://stellar.expert/explorer/testnet/tx/0d82ca1f7f3d92a0c9056ce771c6e147cedc7033f850c26b0a63a9307b161947) |
-| A8 | Underpay by the smallest possible unit | Router | InsufficientPayment #9 | [`3121d549…`](https://stellar.expert/explorer/testnet/tx/3121d549082eebe53b31f863a66daea0ea4201865fae6ee529163268296dc55a) |
-| A9 | Pay with a coin that is not allowed | Router | AssetNotAllowed #8 | [`827f6d1c…`](https://stellar.expert/explorer/testnet/tx/827f6d1c91763beb154947e3ac6474420028f528f1c26c9f118db4bdfb891d66) |
-| A10 | Replay a CCTP payment | Router | MessageUsed #11 | [`ccfa0f65…`](https://stellar.expert/explorer/testnet/tx/ccfa0f65da09412b1a2df421ee73b0cb15dbee698e9707668f6cb6090292dc2b) |
-| A11 | Settle with CCTP money sent elsewhere | Router | WrongRecipient #12 | [`96ea1180…`](https://stellar.expert/explorer/testnet/tx/96ea1180454b35b37ea97fbbf903f066d25e79c889127dc7d4ea7b522fddf81e) |
-| A12 | Expire an open request early | Router | NotExpired #6 | [`d0e55835…`](https://stellar.expert/explorer/testnet/tx/d0e55835e8d3fdace9b7ef58e8b156b0ad02bcaebccf326ba03180bfd940fe13) |
-| A13 | Pay while the router is paused | Router | Paused #1 | [`1ea970f8…`](https://stellar.expert/explorer/testnet/tx/1ea970f8301ff0f85ca914f6b1b2bbbdc1b131932f399266df9c49346296ccde) |
-| A14 | Cash out to an anchor the payee did not choose | Cash-out policy | AnchorNotAllowed #201 | [`d5320548…`](https://stellar.expert/explorer/testnet/tx/d5320548699816f50f3259ae5d7b167aac633c6f5b6fe89574393f3fbe01b5b6) |
-| A15 | Cash out more than the request paid | Cash-out policy | OverLimit #202 | [`78839f45…`](https://stellar.expert/explorer/testnet/tx/78839f45c1dd5757cd2c31d61174bc22aa37b5a8fedf18ccc329276f455bbb53) |
-| A16 | Cash out after the rate fell below the floor | Rate floor | Held, no payout | [`c7dde792…`](https://stellar.expert/explorer/testnet/tx/c7dde792aa5ff317c74c9007a80e076cba9032e9752a2bba668ebd3a48ce6ebc) |
+| A1 | Pay with a coin trading at $0.95 | Price guard | PegBroken #101 | [`54eb7258…`](https://stellar.expert/explorer/testnet/tx/54eb7258b2e246a1433b566c8c3b1a25143cd851dc11da66a0eced4f2f4bea5a) |
+| A2 | Pay while an oracle price is stale | Price guard | StaleOracle #102 | [`a3fec57c…`](https://stellar.expert/explorer/testnet/tx/a3fec57c910054b1ce70b5fe96fd7b22c411aa09c1155de617981ad045068d88) |
+| A3 | Pay while the oracles disagree | Price guard | QuorumFailed #103 | [`0c3d863c…`](https://stellar.expert/explorer/testnet/tx/0c3d863c5a4f852196c51b0c7b4b6180863e07a59420defca02bd6218492defc) |
+| A4 | Pay through a manipulated pool | Price guard | RateDeviation #104 | [`21d8535f…`](https://stellar.expert/explorer/testnet/tx/21d8535faa411bda74b1c7aba233fdf41e62638f7d4b6edace3d4edd8c481c4b) |
+| A5 | Take a swap below the payer's minimum | Router | SlippageExceeded #10 | [`2ea38928…`](https://stellar.expert/explorer/testnet/tx/2ea38928c128a76902a01b77806be8edd323b536839919185d886b0a9fbde258) |
+| A6 | Pay after the deadline | Router | RequestExpired #5 | [`7f073972…`](https://stellar.expert/explorer/testnet/tx/7f073972256f8fbaa8ec33018b79f7d6f20385f7cc38fcce7640554bc9291618) |
+| A7 | Pay a request that is already paid | Router | NotOpen #7 | [`d36a471d…`](https://stellar.expert/explorer/testnet/tx/d36a471db2cbee59f0cb42b1e5015a640d51e7e5a480682ce3d2f1d5e4435e82) |
+| A8 | Underpay by the smallest possible unit | Router | InsufficientPayment #9 | [`ea70c23c…`](https://stellar.expert/explorer/testnet/tx/ea70c23c802d98dd8afcc00d6499148fcd9f45c4f6dff97dd6a17e7aeff6a253) |
+| A9 | Pay with a coin that is not allowed | Router | AssetNotAllowed #8 | [`abeee512…`](https://stellar.expert/explorer/testnet/tx/abeee512c8779f7f114d8824b601b55f1e33e47beef580b5793820c9486dd5cc) |
+| A10 | Replay a CCTP payment | Router | MessageUsed #11 | [`50614dfd…`](https://stellar.expert/explorer/testnet/tx/50614dfde21898655c8db8667f35163ca48b6f2bdc2e730e04c56de09255d97a) |
+| A11 | Settle with CCTP money sent elsewhere | Router | WrongRecipient #12 | [`35f1ef23…`](https://stellar.expert/explorer/testnet/tx/35f1ef23598f674001c0fa7aa587140318b7d132fd61ad247e35bc3e2cbb2eac) |
+| A12 | Expire an open request early | Router | NotExpired #6 | [`2b4b88f4…`](https://stellar.expert/explorer/testnet/tx/2b4b88f496774b6000404b3848fc18f558f2c9098ff6d739e706a5696f9acd92) |
+| A13 | Pay while the router is paused | Router | Paused #1 | [`af3d51bf…`](https://stellar.expert/explorer/testnet/tx/af3d51bfdb3d078e5992f0b16c6e7267cd020afa630755c9ab2f894ce9d28554) |
+| A14 | Cash out to an anchor the payee did not choose | Cash-out policy | AnchorNotAllowed #201 | [`f4ef3659…`](https://stellar.expert/explorer/testnet/tx/f4ef3659e338931309051cecf0dc3c65019d8c423bf9e7daf37c1c2d16028424) |
+| A15 | Cash out more than the request paid | Cash-out policy | OverLimit #202 | [`d762dadd…`](https://stellar.expert/explorer/testnet/tx/d762dadd9394957163cf25eed1994e768c63aca72194014607cdc17153fda5b1) |
+| A16 | Cash out after the rate fell below the floor | Rate floor | Held, no payout | [`71235c48…`](https://stellar.expert/explorer/testnet/tx/71235c48b123f572bd209f0b8a2b499c13af03823e658f54b6bb08440ebafe89) |
 <!-- /attacks -->
 
 ## How it works
@@ -145,6 +145,10 @@ npm run e2e -w web      # a real payment in a browser, and accessibility checks
 bash scripts/check.sh   # contract format, tests, lints and build
 ```
 
+The contracts on testnet are CI's own Linux build of this source. After every build, CI runs
+`node scripts/reproducible.mjs` to check that the two still match, byte for byte. A build on
+Windows gives different bytes for two of the contracts.
+
 In the app, choose **Try it with a test wallet**. There is nothing to install or fund.
 
 The demo and the attack lab act as the contracts' admin: they set test prices and pause the
@@ -166,7 +170,7 @@ testnet ETH in the demo wallet.
 
 | Folder | What is in it |
 | --- | --- |
-| [contracts/](contracts) | Router, price guard, exchange adapter, cash-out policy, smart account |
+| [contracts/](contracts) | Router, price guard, exchange adapter, cash-out policy, smart account, signature verifiers |
 | [sdk/](sdk) | TypeScript client for browsers and Node |
 | [service/](service) | Quotes, payouts and the cross-chain relayer |
 | [web/](web) | The app |

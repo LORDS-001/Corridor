@@ -27,6 +27,8 @@ jobs:
           key: cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - uses: stellar/stellar-cli@v30.1.0
       - run: bash scripts/check.sh
+      # What was just built must be what runs on testnet.
+      - run: node scripts/reproducible.mjs
       - uses: actions/upload-artifact@v7
         with: { name: wasm, path: target/wasm32v1-none/release/*.wasm }
 
