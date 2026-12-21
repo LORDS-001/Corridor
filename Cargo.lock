@@ -349,6 +349,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
+name = "corridor-cashout-policy"
+version = "0.1.0"
+dependencies = [
+ "corridor-interfaces",
+ "corridor-router",
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
 name = "corridor-dex-adapter-soroswap"
 version = "0.1.0"
 dependencies = [
@@ -356,10 +366,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "corridor-ed25519-verifier"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
 name = "corridor-interfaces"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",
+]
+
+[[package]]
+name = "corridor-payee-account"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "stellar-accounts",
 ]
 
 [[package]]
@@ -1552,6 +1578,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
+name = "ryu"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
 name = "schemars"
 version = "0.8.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1613,6 +1645,16 @@ checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
+]
+
+[[package]]
+name = "serde-json-core"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b81787e655bd59cecadc91f7b6b8651330b2be6c33246039a65e5cd6f4e0828"
+dependencies = [
+ "ryu",
+ "serde",
 ]
 
 [[package]]
@@ -2003,6 +2045,16 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "stellar-accounts"
+version = "0.8.0"
+source = "git+https://github.com/OpenZeppelin/stellar-contracts?rev=7b3274c8c9b0fc3a5044c59a83f4f578c8b6cd3f#7b3274c8c9b0fc3a5044c59a83f4f578c8b6cd3f"
+dependencies = [
+ "serde",
+ "serde-json-core",
+ "soroban-sdk",
+]
 
 [[package]]
 name = "stellar-strkey"

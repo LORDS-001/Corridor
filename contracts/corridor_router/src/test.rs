@@ -305,6 +305,30 @@ fn ids_are_unique_for_identical_requests() {
 }
 
 #[test]
+fn another_payee_does_not_change_my_next_id() {
+    // Two payees may create requests in the same ledger. Each simulated its own
+    // ID first, so neither may depend on the other going through.
+    let s = setup();
+    let input = s.input(ONE);
+    let expected = s.router.request_id(&s.payee, &0);
+    let other = Address::generate(&s.env);
+    let theirs = s.router.create_request(&other, &input);
+    assert_eq!(s.router.create_request(&s.payee, &input), expected);
+    assert_ne!(theirs, expected);
+}
+
+#[test]
+fn a_payees_requests_can_be_listed() {
+    let s = setup();
+    assert_eq!(s.router.request_count(&s.payee), 0);
+    let ids = [ONE, 2 * ONE, 3 * ONE].map(|usdc| s.request(usdc));
+    assert_eq!(s.router.request_count(&s.payee), 3);
+    for (index, id) in ids.iter().enumerate() {
+        assert_eq!(&s.router.request_id(&s.payee, &(index as u64)), id);
+    }
+}
+
+#[test]
 fn invalid_amounts_are_rejected() {
     let s = setup();
     let cases: [fn(&mut RequestInput); 7] = [

@@ -1,5 +1,6 @@
 // Shared testnet plumbing: accounts, contract calls and deployments.json.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import {
   Keypair,
@@ -26,6 +27,10 @@ export const external = {
   cctpMinter: "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
   reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
   redstone: "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
+  /** SDF's test anchor (testanchor.stellar.org): its SEP-45 web auth contract. */
+  testAnchorWebAuth: "CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX",
+  /** Where the test anchor asks USDC withdrawals to be sent. */
+  testAnchorAccount: "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF",
 };
 
 /** One whole token in Stellar's 7 decimals. */
@@ -78,7 +83,8 @@ export async function submit(tx: Transaction, signer: Keypair) {
   tx.sign(signer);
   const sent = await server.sendTransaction(tx);
   if (sent.status !== "PENDING") {
-    throw new Error(`transaction ${sent.hash} was not accepted: ${sent.status}`);
+    const code = sent.errorResult?.result.type ?? "";
+    throw new Error(`transaction ${sent.hash} was not accepted: ${sent.status} ${code}`.trim());
   }
   const result = await server.pollTransaction(sent.hash, { attempts: 40 });
   if (result.status === "NOT_FOUND") throw new Error(`transaction ${sent.hash} never landed`);
@@ -119,8 +125,25 @@ export function connect(contractId: string, signer: Keypair): Promise<Client> {
 
 type Args = Record<string, unknown>;
 
+const TRANSIENT = /Account not found|fetch failed|ECONNRESET|ETIMEDOUT|status code (429|5\d\d)/;
+
+/**
+ * Builds and simulates a call. The public RPC now and then loses sight of an
+ * account that exists, so this retries. Safe, because nothing is sent yet.
+ */
+async function simulate<T>(client: Client, method: string, args: Args) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await contract.Client.invoke<T>(client, method, args);
+    } catch (error) {
+      if (attempt === 4 || !TRANSIENT.test(String(error))) throw error;
+      await sleep(attempt * 1_000);
+    }
+  }
+}
+
 export async function read<T>(client: Client, method: string, args: Args): Promise<T> {
-  return (await contract.Client.invoke<T>(client, method, args)).result;
+  return (await simulate<T>(client, method, args)).result;
 }
 
 export const contractExists = (id: string) =>
@@ -131,7 +154,7 @@ export const contractExists = (id: string) =>
 
 /** Calls a contract function in a transaction and requires success. */
 export async function call<T = unknown>(client: Client, method: string, args: Args) {
-  const tx = await contract.Client.invoke<T>(client, method, args);
+  const tx = await simulate<T>(client, method, args);
   const sent = await tx.signAndSend({ force: true });
   const hash = sent.sendTransactionResponse!.hash;
   if (sent.getTransactionResponse?.status !== "SUCCESS") {
@@ -146,7 +169,7 @@ export async function simulationError(
   method: string,
   args: Args,
 ): Promise<string | undefined> {
-  const tx = await contract.Client.invoke(client, method, args);
+  const tx = await simulate(client, method, args);
   const simulation = tx.simulation!;
   if (!rpc.Api.isSimulationError(simulation)) return undefined;
   const code = /^HostError: Error\(Contract, #(\d+)\)/.exec(simulation.error)?.[1];
@@ -156,7 +179,7 @@ export async function simulationError(
 
 /** A call that simulates successfully now, kept unsigned to submit later. */
 export async function prepare(client: Client, method: string, args: Args): Promise<Transaction> {
-  const tx = await contract.Client.invoke(client, method, args);
+  const tx = await simulate(client, method, args);
   void tx.simulationData; // throws if the simulation failed
   return tx.built!;
 }
@@ -171,7 +194,10 @@ export interface Deployment {
   transactions: { step: string; hash: string }[];
   /** Payments that arrived from other chains. `burn` is on `source`. */
   cctp?: { source: string; outcome: string; request: string; burn: string; relay: string }[];
-  attacks: { id: string; attack: string; error: string; code: number; hash: string }[];
+  /** Anchor payouts of the demo payee's smart account. */
+  cashouts?: ({ outcome: string; request: string } & Record<string, string>)[];
+  /** A16 is held rather than refused, so it has no error code. */
+  attacks: { id: string; attack: string; error: string; code?: number; hash: string }[];
 }
 
 const deploymentsFile = `${root}deployments.json`;
@@ -180,6 +206,13 @@ export const loadDeployment = (): Deployment => JSON.parse(readFileSync(deployme
 
 export const saveDeployment = (d: Deployment) =>
   writeFileSync(deploymentsFile, `${JSON.stringify({ ...d, external }, null, 2)}\n`);
+
+/** Edits the latest file, so scripts running side by side keep each other's results. */
+export function updateDeployment(edit: (d: Deployment) => void) {
+  const d = loadDeployment();
+  edit(d);
+  saveDeployment(d);
+}
 
 export const explorer = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 

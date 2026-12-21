@@ -2,26 +2,38 @@
   "network": "testnet",
   "contracts": {
     "router": {
-      "id": "CDSTC3CA7R32BB7A777OHGW7IMNTCVX4OKOBRTQR37JM66UA6QK4TSEX",
-      "wasmHash": "0ce5d3e06dbe32d5b6000eb156c7851f2637fc4d197aedfb6dfccf8305fb484a"
+      "id": "CBLIYTQUN6U3ULQTSFZDIEI4DXZO5YBENESO4QFDVODYYVY4DVJKBUJM",
+      "wasmHash": "4303865bcca8ec46f14b383d021bb1fc3bda431f1a21309b62bdf210d92d87db"
     },
     "priceGuard": {
-      "id": "CB4SV35NULJJ6HC6KG4TX4FNFIIN5BG4EATBMJHKJYXECNJ5CBFIOLOM",
+      "id": "CAC3ET4IARKA6LCXXNNDEOOIPSC56Y5PPWOJC6QXYANZNPPWUAJB6SO7",
       "wasmHash": "e30706b0a8980cdf828dac6bfb8c3ebb2f0cf13c7763638ce340d4901a34896a"
     },
     "dexAdapterSoroswap": {
-      "id": "CAVDSWIFC2RS27ALDDZY54WAS5HJCOXCZC25EYRJFK6TW5W5UP5B2KQJ",
+      "id": "CC6CFVMGAQ7NNLSBCSQNCP5HVF5OO3RZJ47HLGPYSEDCUOKIDCKBTZIG",
       "wasmHash": "0051d2044d4a13a40586694fce8260fe3cd87727666d40955299f2871d97420a"
     },
     "testPriceFeedA": {
-      "id": "CCKYPE3QTGVWZLYAJKSESH562H3TAQWQ7FWJAO6FVT2VA5Z67RQLPZ6H",
+      "id": "CDJNJSAO6OISJ52HUYSXKT7RUPQ5GRMKUTBBCL2JI47GIP6ZH7UAKKA2",
       "wasmHash": "039c0ca4aefd46e7660baa31dac6b85dd686b56912bc8392b67c89f72a9c036e",
       "testOnly": true
     },
     "testPriceFeedB": {
-      "id": "CCVWIK57AHEU6P5KYLTC4S735KGWXTO4VLQWZWKAYMXDQNSQTM6YAVEH",
+      "id": "CBE53XP7CM7N5PVU3W3G7ZKMIDIMEVEPX272XRCRXSEC7ZB3YCUSLOQO",
       "wasmHash": "039c0ca4aefd46e7660baa31dac6b85dd686b56912bc8392b67c89f72a9c036e",
       "testOnly": true
+    },
+    "ed25519Verifier": {
+      "id": "CBZ73KGKMHILIEEOQ4R6XT7RQOXTVFIZTDJD3GPLKKKGHX33S5EZY6TN",
+      "wasmHash": "cd69ca2df7a4ba57efe6db512f64341ab21913aa428e3ff83525c9b853ec6f37"
+    },
+    "cashoutPolicy": {
+      "id": "CDVY7LOVALSJ6WKKNIIHSDR7YWNGMEQM7ZYZUEMIYX2H2NQG7NOJI5YI",
+      "wasmHash": "b782508cf85efd1ae831caa2f7565ac0fbc1e26931236daeca6753cc91b65872"
+    },
+    "demoPayeeAccount": {
+      "id": "CCXN2LZKHURDR37RAGD4QUS2DD5NF3RQNWPGSFZMXYDQHORHAAATO5B4",
+      "wasmHash": "482397a73fb2f8af0b4ff64bd97a8fd16f059c288ccda9aa873066891a47e9cf"
     }
   },
   "coins": {
@@ -43,44 +55,46 @@
     "cctpTransmitter": "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY",
     "cctpMinter": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
     "reflector": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
-    "redstone": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3"
+    "redstone": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
+    "testAnchorWebAuth": "CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX",
+    "testAnchorAccount": "GBN4NNCDGJO4XW4KQU3CBIESUJWFVBUZPOKUZHT7W7WRB7CWOA7BXVQF"
   },
   "transactions": [
     {
       "step": "upload price_guard",
-      "hash": "38bf5f68c1dedf82210b2cd3a641d1f6b5291cb80c8c6ff0e731c706734b90fc"
+      "hash": "059559534f5b7c7ba2b47654ce20caa6f257f9a7e636ee31968ae18ac6a68333"
     },
     {
       "step": "deploy price_guard",
-      "hash": "aaffa0ca16a0254b769aa314c9c7157bd05d32070149699b81ae28e6f61e24ab"
+      "hash": "11bd5b85d8bd0e50f13d28a3195c18aee9841cd9820e48a9390cb6dc1194c44c"
     },
     {
       "step": "upload router",
-      "hash": "efd1cf0296b89b161525f596b94493baf10861c4281b5b1b379bb532dcc8af70"
+      "hash": "648e13f28f917cef84e6d2ba5c0628f45ac7c76b0a3a797d3c3f610f7b31f626"
     },
     {
       "step": "deploy router",
-      "hash": "510a32f54c6c53544b432b8600ae2f591d9a27d72cc50951f77145d8f3bc17a2"
+      "hash": "c0652348a35e01eb8ad139bc7745c45a8b81d721f375852300fc4c4d25e6c8fd"
     },
     {
       "step": "upload dex_adapter_soroswap",
-      "hash": "beae63892363d337de151280e6e5a96f7e31f1dfa7c79c9394dd454c9ba270b9"
+      "hash": "080b8aaf1ab5f5c560cfb17d5998bd92c386fe5b7acd35dbdf4f389c908a664c"
     },
     {
       "step": "deploy dex_adapter_soroswap",
-      "hash": "07fa88c948a4d3823adf7a1c24f3bb010f2adcccf10aeb9a1cca50955c3425e9"
+      "hash": "ec3542937c8222090bf9d787c520559fc6feab1f2bd3ea295f061c65907d7577"
     },
     {
       "step": "upload test_price_feed",
-      "hash": "44c82935911c9499835dbef8ae4eafd3cdb9c4ceb89e1da1515a5a58423ad2e5"
+      "hash": "79de4f61c03331c8366faf3fd5df402b05b7b134393325202cd7251fb981c529"
     },
     {
       "step": "deploy test_price_feed A",
-      "hash": "65bf854a6dc08d5e16c3bc1e44ffea70762cd1dc8c14af1dd33386704b519a4e"
+      "hash": "85ddc8e8ebac487fb4cbee7aa97d4c4279b11bc6b1e94d6fa4a463aa3d97e8f6"
     },
     {
       "step": "deploy test_price_feed B",
-      "hash": "4b0001b53c3ea68b66d28e6304a5e84aeb8b6216ea3400cd51dce27effdf521b"
+      "hash": "d89891c1e4c38b5fd877fab12304b7a1c9d474dd373f671aaaa75554c7889557"
     },
     {
       "step": "deploy tPYUSD token contract",
@@ -92,27 +106,27 @@
     },
     {
       "step": "set test price PYUSD on feed A",
-      "hash": "dc2cd01c1c8ebb82ce3446ae88ef11e5b94f27a2991dccf1d2acfff629d6d932"
+      "hash": "cd446e774be0547841165c1abc6c06e0f97115fb9515fe3efd255137eae542ae"
     },
     {
       "step": "set test price USDX on feed A",
-      "hash": "c705ddd6b7c51d7934a59297ae22bd008c92187e7c6a3c6396b25ab01f7a8ef7"
+      "hash": "6039f64331068e0947d5871f52a53e9382abe090c7796c848d6880e1b8e0a58c"
     },
     {
       "step": "set test price USDX on feed B",
-      "hash": "f80faced9901e43b71651cd81e45b814458fe81d7e09f6f7ac16d15e4b7181f2"
+      "hash": "95cf6dafb3ed08bd4b0fc424724e07f76cb57936471ccd65b92d356fdf6f4d08"
     },
     {
       "step": "price USDC from Reflector and RedStone",
-      "hash": "345a7cfe2623a866075937d6ca6ce386a3d30ec843099820b42d199a62520866"
+      "hash": "c40ccedf1fb7423cf8908a4bcf81da8d46efac6d987e87c7e046e7cbb0fd8535"
     },
     {
       "step": "price tPYUSD from RedStone and test feed A",
-      "hash": "d46a5b3d9f6766251b5d65755acadb8471f49a9c11cc034d395f0e499ce86678"
+      "hash": "fc9343f7d0414c4cee0c5c4abe1a3e0b6710a9a6b212e564443f8baf909f681f"
     },
     {
       "step": "price tUSDX from test feeds A and B",
-      "hash": "012e9e54c60bd0ce703b4ee8956ee15b8f5c0f7400f89b4c01cc3e4ee9752ded"
+      "hash": "52dc1fec3f38c25eb3efc7689eed48bc2f8980f755aea556cab5651551157aaa"
     },
     {
       "step": "add tPYUSD/USDC liquidity on Soroswap",
@@ -120,7 +134,7 @@
     },
     {
       "step": "accept tPYUSD through Soroswap",
-      "hash": "7e6ea1aabd26f69a4db77117c90d9b8e7cfa3b517427ab0b0341d3afeab6129b"
+      "hash": "ab5fe541f45d2ff7a4ade5620b749dc06f1b53118a9309410f62a3638cb167b5"
     },
     {
       "step": "add tUSDX/USDC liquidity on Soroswap",
@@ -128,23 +142,47 @@
     },
     {
       "step": "accept tUSDX through Soroswap",
-      "hash": "c3680228c7908c052c036af185a80f1962a00c5c717205acc7986bd4fb9b4a86"
+      "hash": "82d11653fa3b5ee489912df4e7969486dc13a03f2c7cdf31c83b92421858e32e"
+    },
+    {
+      "step": "upload ed25519_verifier",
+      "hash": "23e9fb3b41924f5f1f83657fbf51474bb59467dc9b047c875e66362946da1ced"
+    },
+    {
+      "step": "deploy ed25519_verifier",
+      "hash": "4ec50c20e6e5c6f6231a920939150a6cad8833b4a895efe3f565229b82c40802"
+    },
+    {
+      "step": "upload cashout_policy",
+      "hash": "209518134ddac62c5f67670ccac457a5269996bc2081ff605027fe599b6365fd"
+    },
+    {
+      "step": "deploy cashout_policy",
+      "hash": "02f23ba753b926607a35468498f71266c56444466861d76b1618562ef6cd566e"
+    },
+    {
+      "step": "upload payee_account",
+      "hash": "00b2da4fca03118f0cf1e1eb0668a6463ab8cc2aa2097f539261e966245e506c"
+    },
+    {
+      "step": "deploy payee_account for the demo payee",
+      "hash": "ee0596cb60bce9d608f88681b2d747792a1cfd1eee367b1ab4ea4110e0bcd844"
     },
     {
       "step": "create request paid in USDC",
-      "hash": "bedc2e7f47392f7e00be2b2fe5be9eb37c49fd98cd4163358abbdb5a2dd54bab"
+      "hash": "d7654652b2254b5abae196a605ec859b2b250952666b440a1d876756f03b68ad"
     },
     {
       "step": "pay request in USDC",
-      "hash": "09c01ef99352d218185c83a5ee3162e480887675ef4874b3b2e43c707cbf6a18"
+      "hash": "beedbb5ab8cfef068a43eb6978c41c3d5c22ac2d71f1e1b96ca9f2212564bbc3"
     },
     {
       "step": "create request paid in tPYUSD",
-      "hash": "d7845e03a53b0e61bcd3b29cf789288217a5e1e92963f7f890bca64594354f29"
+      "hash": "93a085b52bfbc4a5826ef99440ae36a239616e943d6d13d73de55f3b4d3873be"
     },
     {
       "step": "pay request in tPYUSD",
-      "hash": "5a1c6f5886e96e0208f04564eddf76e87d6cee84315191e094a05cada24cc6b8"
+      "hash": "54c51beda85d42725e51b1a1ddbbf3b46f534dd1e561a36c50776ce9f6c1ae1f"
     }
   ],
   "attacks": [
@@ -153,121 +191,164 @@
       "attack": "Pay with a coin trading at $0.95",
       "error": "PegBroken",
       "code": 101,
-      "hash": "b5b93f9ef982334ff1a16b07f7895b3ef72cfa55d24f1380a71bfbe24e4824a9"
+      "hash": "fba79a7068fe4145d336b9f0541a89b955d6ed38ef1e8d32bac98d89ce9c9d58"
     },
     {
       "id": "A2",
       "attack": "Pay while an oracle price is stale",
       "error": "StaleOracle",
       "code": 102,
-      "hash": "41a02ff750285a779f3fb302814a46c00a35298dd4264746f9cd12102a993a20"
+      "hash": "deb04e5e013ab3c5072d836dc5ace2b58d60aa72dda0fcb3ae5dc5a3be30eb2f"
     },
     {
       "id": "A3",
       "attack": "Pay while the oracles disagree",
       "error": "QuorumFailed",
       "code": 103,
-      "hash": "797d690d22e6e49861155dd178e693dedfd25f5df6b184138e97e6f8bc23cc2f"
+      "hash": "78cbf9162dd703e80c8cbe6d78a3e392fa0394b5b94b5dda89f286a49c157511"
     },
     {
       "id": "A4",
       "attack": "Pay through a manipulated pool",
       "error": "RateDeviation",
       "code": 104,
-      "hash": "99ee79a58cba430ea0bccf46637dc96e8bd686723f6d46e3d836bb176753aa20"
+      "hash": "27696d9d79aa995bb09a05c6246e1187aca6782dfa48257c624801ba72712a0d"
     },
     {
       "id": "A5",
       "attack": "Take a swap below the payer's minimum",
       "error": "SlippageExceeded",
       "code": 10,
-      "hash": "f8b3e164fc2974e3f4bac34d5d85dcf58974c53385985fe70f653a767752a42b"
+      "hash": "0c6a7a9a6f099ba40dbb744260801dc4299380231532d00121fcad2e7aff9a09"
     },
     {
       "id": "A6",
       "attack": "Pay after the deadline",
       "error": "RequestExpired",
       "code": 5,
-      "hash": "841bf91d0cfc59afcd9a1dbc79e3fa0ec47c9c1c16e56c1ab088c5c3f3cfd7f8"
+      "hash": "00695cc1d6d17707ca3c4bf3ffc314de537cff6374105461110aff32c932852a"
     },
     {
       "id": "A7",
       "attack": "Pay a request that is already paid",
       "error": "NotOpen",
       "code": 7,
-      "hash": "1aa6e18e346c3727c9b700c66a2ff96c7937fde2a41d9df3c1e1e35716b4e520"
+      "hash": "0d82ca1f7f3d92a0c9056ce771c6e147cedc7033f850c26b0a63a9307b161947"
     },
     {
       "id": "A8",
       "attack": "Underpay by the smallest possible unit",
       "error": "InsufficientPayment",
       "code": 9,
-      "hash": "185a778412e4241de43cd054d0da4d4c6a4dc972cd35b298232ff6045fa41679"
+      "hash": "3121d549082eebe53b31f863a66daea0ea4201865fae6ee529163268296dc55a"
     },
     {
       "id": "A9",
       "attack": "Pay with a coin that is not allowed",
       "error": "AssetNotAllowed",
       "code": 8,
-      "hash": "72a3f51bb5152e663212a95f11b203196bf032ed01da44d6d781943f0322a104"
+      "hash": "827f6d1c91763beb154947e3ac6474420028f528f1c26c9f118db4bdfb891d66"
     },
     {
       "id": "A10",
       "attack": "Replay a CCTP payment",
       "error": "MessageUsed",
       "code": 11,
-      "hash": "2342ff26c8acff8d821270a2d48b8aa1ca2a6a2a287b0c428628e46158bf68a3"
+      "hash": "ccfa0f65da09412b1a2df421ee73b0cb15dbee698e9707668f6cb6090292dc2b"
     },
     {
       "id": "A11",
       "attack": "Settle with CCTP money sent elsewhere",
       "error": "WrongRecipient",
       "code": 12,
-      "hash": "60e04bb93d5b2aafd1aaa8d08c65118831be130996e32844ec6d359a58c43865"
+      "hash": "96ea1180454b35b37ea97fbbf903f066d25e79c889127dc7d4ea7b522fddf81e"
     },
     {
       "id": "A12",
       "attack": "Expire an open request early",
       "error": "NotExpired",
       "code": 6,
-      "hash": "2ada70d6485c6379801b1d4377bbbdfdbec1e48e20edd7ff13309a3e93e1f93e"
+      "hash": "d0e55835e8d3fdace9b7ef58e8b156b0ad02bcaebccf326ba03180bfd940fe13"
     },
     {
       "id": "A13",
       "attack": "Pay while the router is paused",
       "error": "Paused",
       "code": 1,
-      "hash": "16d90ee2624ca1de5fe9662fd1b98c0f74798383b5cef0731ec323032498e511"
+      "hash": "1ea970f8301ff0f85ca914f6b1b2bbbdc1b131932f399266df9c49346296ccde"
+    },
+    {
+      "id": "A14",
+      "attack": "Cash out to an anchor the payee did not choose",
+      "error": "AnchorNotAllowed",
+      "code": 201,
+      "hash": "d5320548699816f50f3259ae5d7b167aac633c6f5b6fe89574393f3fbe01b5b6"
+    },
+    {
+      "id": "A15",
+      "attack": "Cash out more than the request paid",
+      "error": "OverLimit",
+      "code": 202,
+      "hash": "78839f45c1dd5757cd2c31d61174bc22aa37b5a8fedf18ccc329276f455bbb53"
+    },
+    {
+      "id": "A16",
+      "attack": "Cash out after the rate fell below the floor",
+      "error": "Held",
+      "hash": "c7dde792aa5ff317c74c9007a80e076cba9032e9752a2bba668ebd3a48ce6ebc"
     }
   ],
   "cctp": [
     {
       "source": "arc",
       "outcome": "settled",
-      "request": "29731e54cb706d58f182d93350b15b47aefa394aff4a0fbbe0b5140b818635c6",
-      "burn": "0x564d0f3384743119c9762d83813a27492a31f15b4e420144efefc66bef331805",
-      "relay": "a2bd746c0e82e00682f3291c4008283d93e09bcccb6dbf4a50ea2daac2a7e2f8"
+      "request": "88826bdc1c6c57a0a40f9a373af1ee5536c7d4d5f0c0ed4a20b2f65aa9f8da81",
+      "burn": "0x30531d5a38973fb66113def68a873f2110497d85d22efb3776dd816f6d817655",
+      "relay": "f6cb64b9af96c98132fdd91267b83aa6f6a41193568b4a1bb143ce1034c14e07"
     },
     {
       "source": "arc",
       "outcome": "refunded",
-      "request": "47a98c9468615f2e486c35e58d839b444e62c9c53a68b43bfb56f42830a654e1",
-      "burn": "0xc7bbf4a60101251b94b0b579f96d876e3d5b7ac0787d8b79ef53187a78695f32",
-      "relay": "25096ad8628b7b841d2594cd098943b052f8c65471a5bb7812766853113eb22d"
+      "request": "0575701a3afdca762961e9510a5383bc4288faa3ec1ceb811250f2d2041ffeb1",
+      "burn": "0xc79cf5cab319156b52608624d563859d3b22341e395aa5dad355302642dd62ef",
+      "relay": "84803fe36e6da96d106d2db2615a6a15355a242b54c73afe3ba2ff9b7327b5fa"
     },
     {
       "source": "base",
       "outcome": "settled",
-      "request": "206393a6e9fcf4c0ab6b2d2be326f6f3382cfbd9761a8209ce9e03ff7fcad660",
-      "burn": "0x89ca5309993f463efb12fecc89b2dc0bbf4d6779c4021117792b084337e6d392",
-      "relay": "4bfe6f07207b1928ec1fba419b960f1a77c46e315390e84dfd8eac69cd3b0fc4"
+      "request": "d3253791a587702476a68ea03ac26009b0116ad699bb6fbf17941a29624c50c8",
+      "burn": "0x3459227b9fcc1392491f34d0667889b9cfae324f8fd5abe7732c93940fcd0ab7",
+      "relay": "cdf5470dab48055369558bfe4e76fd2aee2ef1db3efe47b0403101ab0afdb5c9"
     },
     {
       "source": "base",
       "outcome": "refunded",
-      "request": "7d7c71cac729b887e72101b47d348fd180e004aa74aaa78757459a5607600ca2",
-      "burn": "0xf9baf17975c24b728d38a03ea93805f751964374434111d70bbf395e98f0e1e3",
-      "relay": "200198e08d2d7fe37a272f1aad679bcec047eda6473fbe4d2f2ec29cacb0df8f"
+      "request": "fe7eb1073e8e3d913a5f689f0e2a2ace2841742eabca5a865571dcc6e6039979",
+      "burn": "0x43cd3fa97652ea68452206dc20f89eb0c22ca894f24ccc85397b8c8e3893552d",
+      "relay": "8ba20b6d8c1b095a7280274dd5fb012986d3dc5acaab9a198a1c4ce18e55e244"
+    }
+  ],
+  "cashouts": [
+    {
+      "outcome": "landed",
+      "request": "060b58f5bae881793681658e9fb069a9cc480494c7e4f4945ade0f0a1d297267",
+      "created": "29fa242fd5803452e481a01b64e789dbcc8679c957088dbf1465ece21a904b89",
+      "paid": "a0200f2051d49ee0ebc0e9c7d8d2e1429de46d948c0b08d9b6699e83f1dc8d7e",
+      "quote_id": "13b64664-e241-4df4-a975-bfecc698998a",
+      "quoted": "8.5714",
+      "anchor_paid": "9.0",
+      "anchor_transaction": "f7feaaea-a5cd-4714-b120-427f43c2d3e3",
+      "payout": "719b8a071bcac460702bdd04a005e31a6479932b0735825ae5202836d62473bb",
+      "recorded": "fae31f7cc3a4ca01005bb1622bd28629612338ba2a8c466b0a5beac7689390c8"
+    },
+    {
+      "outcome": "held",
+      "request": "817ebf047ad3caea6190498d4a933a0b81008bc5a28bc57a867d9200b7f6c454",
+      "created": "7c4f8e75fe1aaf34907695044402042d19bfa03985ce9fa5de948872782ed97f",
+      "paid": "88b3d5794969d776f55db5d0ba63c8103eeb16042716a4698034f13756ffdda0",
+      "floor_cents": "858",
+      "requoted": "8.5714",
+      "held": "9d5c2a0a774f4607444c21f17e433462926ecc96ac4a5d689dc5af6be5820b30"
     }
   ]
 }

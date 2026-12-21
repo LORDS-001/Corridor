@@ -7,7 +7,6 @@ import { burnForRequest, sourceArg, sources } from "./cctp.ts";
 import { finishBurn } from "./relay.ts";
 import {
   ONE,
-  accounts,
   call,
   connect,
   createRequest,
@@ -17,14 +16,17 @@ import {
   hex,
   loadDeployment,
   read,
-  saveDeployment,
+  updateDeployment,
 } from "./stellar.ts";
+import { wallets } from "./wallets.ts";
 
 const name = sourceArg();
 const source = sources[name];
 const d = loadDeployment();
 const routerId = d.contracts.router.id;
-const { admin, payee, payer, relayer } = await accounts("admin", "payee", "payer", "relayer");
+// Each chain has its own accounts, so runs for two chains can overlap.
+const keys = await wallets("admin", `${name}Payee`, `${name}Payer`, `${name}Relayer`);
+const [admin, payee, payer, relayer] = Object.values(keys);
 const [asPayee, asRelayer, usdc] = await Promise.all([
   connect(routerId, payee),
   connect(routerId, relayer),
@@ -63,9 +65,11 @@ async function pay(cancelInTransit: boolean) {
   }
   console.log(`  ${explorer(hash)}`);
 
-  d.cctp = (d.cctp ?? []).filter((p) => p.source !== name || p.outcome !== outcome);
-  d.cctp.push({ source: name, outcome, request: hex(requestId), burn, relay: hash });
-  saveDeployment(d);
+  updateDeployment((latest) => {
+    const others = (latest.cctp ?? []).filter((p) => p.source !== name || p.outcome !== outcome);
+    const result = { source: name, outcome, request: hex(requestId), burn, relay: hash };
+    latest.cctp = [...others, result];
+  });
 }
 
 await pay(false);

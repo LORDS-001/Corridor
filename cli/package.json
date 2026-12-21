@@ -12,9 +12,12 @@
     "deploy": "node src/deploy.ts",
     "demo": "node src/demo.ts",
     "attack": "node src/attack.ts",
-    "fund": "node src/fund.ts",
+    "pay": "node src/pay.ts",
     "crosschain": "node src/crosschain.ts",
-    "relay": "node src/relay.ts"
+    "payout": "node src/payout.ts",
+    "fund": "node src/fund.ts",
+    "relay": "node src/relay.ts",
+    "cashout": "node src/cashout.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",

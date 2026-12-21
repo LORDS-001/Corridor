@@ -1,7 +1,45 @@
 //! Interfaces shared by the Corridor contracts.
 #![no_std]
 
-use soroban_sdk::{contractclient, contracttype, Address, Bytes, Env, String, Symbol, U256};
+use soroban_sdk::{
+    contractclient, contracttype, Address, Bytes, BytesN, Env, String, Symbol, U256,
+};
+
+/// The part of the Corridor router that other Corridor contracts read.
+#[contractclient(name = "CorridorRouterClient")]
+pub trait CorridorRouter {
+    fn get_request(env: Env, id: BytesN<32>) -> PaymentRequest;
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Status {
+    Open = 0,
+    Paid = 1,
+    CashedOut = 2,
+    Held = 3,
+    Expired = 4,
+    Cancelled = 5,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PaymentRequest {
+    pub id: BytesN<32>,
+    pub payee: Address,
+    pub fiat_code: Symbol,
+    pub fiat_amount: i128,
+    pub fiat_floor: i128,
+    pub usdc_required: i128,
+    pub anchor: Address,
+    pub quote_hash: BytesN<32>,
+    pub quote_expires: u64,
+    pub request_expires: u64,
+    pub max_slippage_bps: u32,
+    pub status: Status,
+    pub paid_at: u64,
+}
 
 /// Oracle quorum and peg gate. Implementations fail with codes 101 and up,
 /// which the router re-raises unchanged.

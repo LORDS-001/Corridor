@@ -1,57 +1,41 @@
-// Settles live payments on testnet and records them in deployments.json.
-import {
-  ONE,
-  accounts,
-  call,
-  connect,
-  createRequest,
-  explorer,
-  external,
-  hex,
-  loadDeployment,
-  read,
-  saveDeployment,
-} from "./stellar.ts";
+// The whole product on testnet, end to end: pay on Stellar in two coins, pay
+// from another chain, cash out to the anchor, and hold a payment below its
+// floor. The parts run side by side and record their transactions in
+// deployments.json.
+//
+//   node src/demo.ts [base|ethereum|arc ...]     default: base
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { sources } from "./cctp.ts";
+import { ALL, wallets } from "./wallets.ts";
 
-interface Receipt {
-  usdc_out: bigint;
-  refund: bigint;
+const chains = process.argv.length > 2 ? process.argv.slice(2) : ["base"];
+for (const chain of chains) {
+  if (!Object.hasOwn(sources, chain)) throw new Error(`unknown chain ${chain}`);
 }
 
-const d = loadDeployment();
-const { admin, payee, payer } = await accounts("admin", "payee", "payer");
-const [asPayee, asPayer, usdc] = await Promise.all([
-  connect(d.contracts.router.id, payee),
-  connect(d.contracts.router.id, payer),
-  connect(external.usdc, payer),
-]);
-const balance = (id: string) => read<bigint>(usdc, "balance", { id });
+// Fund every account first: the parts must not top up from the same one at once.
+await wallets(...ALL);
 
-const asked = 10n * ONE;
-for (const [coin, asset, amount] of [
-  ["USDC", external.usdc, (105n * ONE) / 10n],
-  ["tPYUSD", d.coins.tPYUSD.contract, (102n * ONE) / 10n],
-] as const) {
-  const before = await balance(payee.publicKey());
-  const request = await createRequest(asPayee, payee, admin.publicKey(), asked);
-  const paid = await call<Receipt>(asPayer, "pay", {
-    payer: payer.publicKey(),
-    id: request.value,
-    asset,
-    amount_in: amount,
-    min_usdc: asked,
-  });
-  const landed = (await balance(payee.publicKey())) - before;
-  const stuck = await balance(d.contracts.router.id);
-  if (landed !== asked || stuck !== 0n) {
-    throw new Error(`${coin}: payee got ${landed}, router kept ${stuck}`);
+function run(name: string, script: string, ...args: string[]) {
+  const file = fileURLToPath(new URL(script, import.meta.url));
+  const child = spawn(process.execPath, [file, ...args], { stdio: ["ignore", "pipe", "pipe"] });
+  for (const stream of [child.stdout, child.stderr]) {
+    createInterface({ input: stream }).on("line", (l) => console.log(`${name.padEnd(9)}| ${l}`));
   }
-  console.log(`Paid with ${coin}: ${amount} in, payee got ${landed}, ${paid.value.refund} back`);
-  console.log(`  request ${hex(request.value)}\n  ${explorer(paid.hash)}`);
-  d.transactions = d.transactions.filter((t) => !t.step.endsWith(`in ${coin}`));
-  d.transactions.push(
-    { step: `create request paid in ${coin}`, hash: request.hash },
-    { step: `pay request in ${coin}`, hash: paid.hash },
+  return new Promise<string | undefined>((done) =>
+    child.on("close", (code) => done(code === 0 ? undefined : name)),
   );
-  saveDeployment(d);
 }
+
+const failed = await Promise.all([
+  run("stellar", "./pay.ts"),
+  run("cash-out", "./payout.ts"),
+  ...chains.map((chain) => run(chain, "./crosschain.ts", chain)),
+]);
+const names = failed.filter((name) => name !== undefined);
+if (names.length) {
+  console.error(`\nFailed: ${names.join(", ")}`);
+  process.exitCode = 1;
+} else console.log("\nAll parts passed. Recorded in deployments.json");

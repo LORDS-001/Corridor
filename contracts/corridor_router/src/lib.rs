@@ -46,7 +46,6 @@ impl CorridorRouter {
         s.set(&DataKey::Guard, &guard);
         s.set(&DataKey::Transmitter, &transmitter);
         s.set(&DataKey::Paused, &false);
-        s.set(&DataKey::Nonce, &0u64);
         // The deployer pays rent for the contract and its code here. Later top-ups
         // are the operator's job (`stellar contract extend`): doing it inside user
         // calls would charge one unlucky user about 30 XLM.
@@ -233,6 +232,17 @@ impl CorridorRouter {
         load_request(&env, &id)
     }
 
+    /// How many requests `payee` has created.
+    pub fn request_count(env: Env, payee: Address) -> u64 {
+        request_count(&env, &payee)
+    }
+
+    /// The ID of the payee's request number `index`, counted from 0. With
+    /// `request_count`, this lists a payee's requests without an indexer.
+    pub fn request_id(env: Env, payee: Address, index: u64) -> BytesN<32> {
+        id_at(&env, &payee, index)
+    }
+
     pub fn get_receipt(env: Env, id: BytesN<32>) -> Receipt {
         env.storage()
             .persistent()
@@ -385,15 +395,29 @@ fn settle(
 
 // ---------- requests ----------
 
+/// Takes the payee's next request ID. The count is per payee: with a shared
+/// one, two payees creating requests in the same ledger would both simulate the
+/// same count, and the second transaction would fail.
 fn next_id(env: &Env, payee: &Address) -> BytesN<32> {
-    let s = env.storage().instance();
-    let nonce: u64 = s.get(&DataKey::Nonce).unwrap_or(0);
-    s.set(&DataKey::Nonce, &(nonce + 1));
+    let key = DataKey::RequestCount(payee.clone());
+    let index = request_count(env, payee);
+    env.storage().persistent().set(&key, &(index + 1));
+    extend(env, &key);
+    id_at(env, payee, index)
+}
 
+fn request_count(env: &Env, payee: &Address) -> u64 {
+    env.storage()
+        .persistent()
+        .get(&DataKey::RequestCount(payee.clone()))
+        .unwrap_or(0)
+}
+
+fn id_at(env: &Env, payee: &Address, index: u64) -> BytesN<32> {
     // Binding the router's address keeps IDs unique across deployments.
     let mut seed = env.current_contract_address().to_xdr(env);
     seed.append(&payee.clone().to_xdr(env));
-    seed.extend_from_array(&nonce.to_be_bytes());
+    seed.extend_from_array(&index.to_be_bytes());
     env.crypto().sha256(&seed).into()
 }
 

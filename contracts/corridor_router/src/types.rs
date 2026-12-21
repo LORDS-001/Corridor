@@ -1,3 +1,4 @@
+pub use corridor_interfaces::{PaymentRequest, Status};
 use soroban_sdk::{contracterror, contractevent, contracttype, Address, BytesN, Symbol};
 
 #[contracterror]
@@ -33,18 +34,6 @@ pub enum Error {
 }
 
 #[contracttype]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[repr(u32)]
-pub enum Status {
-    Open = 0,
-    Paid = 1,
-    CashedOut = 2,
-    Held = 3,
-    Expired = 4,
-    Cancelled = 5,
-}
-
-#[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RequestInput {
     pub fiat_code: Symbol,
@@ -56,24 +45,6 @@ pub struct RequestInput {
     pub quote_expires: u64,
     pub request_expires: u64,
     pub max_slippage_bps: u32,
-}
-
-#[contracttype]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PaymentRequest {
-    pub id: BytesN<32>,
-    pub payee: Address,
-    pub fiat_code: Symbol,
-    pub fiat_amount: i128,
-    pub fiat_floor: i128,
-    pub usdc_required: i128,
-    pub anchor: Address,
-    pub quote_hash: BytesN<32>,
-    pub quote_expires: u64,
-    pub request_expires: u64,
-    pub max_slippage_bps: u32,
-    pub status: Status,
-    pub paid_at: u64,
 }
 
 #[contracttype]
@@ -99,8 +70,9 @@ pub enum DataKey {
     Guard,
     Transmitter,
     Paused,
-    Nonce,
     Adapter(Address),
+    /// How many requests a payee has created.
+    RequestCount(Address),
     Request(BytesN<32>),
     Receipt(BytesN<32>),
     /// Keyed by the CCTP message nonce.

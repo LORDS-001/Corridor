@@ -2,7 +2,17 @@
 // then writes deployments.json. Run `stellar contract build` first. Running it
 // again deploys fresh contracts but reuses the test coins and their pools.
 import { existsSync, readFileSync } from "node:fs";
-import { Asset, type Keypair, Operation, contract, hash } from "@stellar/stellar-sdk";
+import {
+  Address,
+  Asset,
+  type Keypair,
+  Operation,
+  contract,
+  hash,
+  scValToNative,
+  xdr,
+} from "@stellar/stellar-sdk";
+import { signerScVal } from "./smartaccount.ts";
 import {
   ONE,
   accounts,
@@ -25,7 +35,7 @@ const POOL_SIZE = 3_000n;
 const DAY = 86_400n;
 const DOLLAR_14 = 100_000_000_000_000n;
 
-const { admin, payee, payer } = await accounts("admin", "payee", "payer");
+const { admin, payee, payer, cashout } = await accounts("admin", "payee", "payer", "cashout");
 const usdc = new Asset("USDC", external.usdcIssuer);
 const tPYUSD = new Asset("tPYUSD", admin.publicKey());
 const tUSDX = new Asset("tUSDX", admin.publicKey());
@@ -90,7 +100,20 @@ async function upload(name: string) {
   return hex(hash(wasm));
 }
 
-async function deploy(name: string, wasmHash: string, args: Record<string, unknown>) {
+async function deploy(name: string, wasmHash: string, args?: Record<string, unknown>) {
+  if (!args) {
+    // Contracts without a constructor.
+    const { hash: txHash, result } = await send(
+      admin,
+      Operation.createCustomContract({
+        address: new Address(admin.publicKey()),
+        wasmHash: Buffer.from(wasmHash, "hex"),
+        salt: hash(Buffer.from(`corridor ${name} ${Date.now()}`)),
+      }),
+    );
+    record(`deploy ${name}`, txHash);
+    return { id: scValToNative(result.returnValue!) as string, wasmHash };
+  }
   const tx = await contract.Client.deploy(args, { wasmHash, ...signing(admin) });
   const sent = await tx.signAndSend();
   record(`deploy ${name}`, sent.sendTransactionResponse!.hash);
@@ -191,6 +214,44 @@ for (const { asset, token, hasPool } of coins) {
   });
 }
 
+// ---------- cash-out ----------
+
+const verifier = await deploy("ed25519_verifier", await upload("ed25519_verifier"));
+const policy = await deploy("cashout_policy", await upload("cashout_policy"));
+const accountWasm = await upload("payee_account");
+
+/**
+ * The demo payee's smart account: the payee's key controls it, and the
+ * cash-out key can only do what cashout_policy allows.
+ */
+async function deployPayeeAccount() {
+  const sym = (s: string) => xdr.ScVal.scvSymbol(s);
+  const field = (key: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(key), val });
+  const params = xdr.ScVal.scvMap([
+    field("router", new Address(router.id).toScVal()),
+    field("usdc", new Address(external.usdc).toScVal()),
+    field("web_auth", xdr.ScVal.scvVec([new Address(external.testAnchorWebAuth).toScVal()])),
+  ]);
+  const { hash: txHash, result } = await send(
+    admin,
+    Operation.createCustomContract({
+      address: new Address(owner),
+      wasmHash: Buffer.from(accountWasm, "hex"),
+      salt: hash(Buffer.from(`corridor payee ${payee.publicKey()} ${router.id}`)),
+      constructorArgs: [
+        xdr.ScVal.scvVec([signerScVal(verifier.id, payee)]),
+        xdr.ScVal.scvVec([signerScVal(verifier.id, cashout)]),
+        xdr.ScVal.scvMap([
+          new xdr.ScMapEntry({ key: new Address(policy.id).toScVal(), val: params }),
+        ]),
+      ],
+    }),
+  );
+  record("deploy payee_account for the demo payee", txHash);
+  return { id: scValToNative(result.returnValue!) as string, wasmHash: accountWasm };
+}
+const payeeAccount = await deployPayeeAccount();
+
 saveDeployment({
   network: "testnet",
   contracts: {
@@ -199,6 +260,9 @@ saveDeployment({
     dexAdapterSoroswap: adapter,
     testPriceFeedA: { ...feedA, testOnly: true },
     testPriceFeedB: { ...feedB, testOnly: true },
+    ed25519Verifier: verifier,
+    cashoutPolicy: policy,
+    demoPayeeAccount: payeeAccount,
   },
   coins: {
     tPYUSD: { asset: tPYUSD.toString(), contract: tPYUSDContract, testOnly: true },

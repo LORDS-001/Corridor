@@ -10,6 +10,9 @@ publish = false
 [workspace.dependencies]
 soroban-sdk = "=30.1.0"
 corridor-interfaces = { path = "contracts/interfaces" }
+# OpenZeppelin smart accounts. Pinned to a commit: the crates.io release needs
+# soroban-sdk 28.
+stellar-accounts = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "7b3274c8c9b0fc3a5044c59a83f4f578c8b6cd3f" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 
 [profile.release]
