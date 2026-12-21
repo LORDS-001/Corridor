@@ -12,11 +12,13 @@
     "web"
   ],
   "scripts": {
+    "start": "node scripts/start.mjs",
     "check": "npm run check --workspaces --if-present",
     "lint": "biome ci",
     "format": "biome check --write",
     "test": "npm test --workspaces --if-present",
     "deploy": "npm run deploy -w cli",
+    "fund": "npm run fund -w cli --",
     "demo": "npm run demo -w cli --",
     "attack": "npm run attack -w cli --",
     "verify": "npm run verify -w cli --"

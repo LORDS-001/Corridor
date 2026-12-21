@@ -142,7 +142,7 @@ function EvmPayment({ request, option }: { request: PaymentRequest; option: Paym
       setStep(undefined);
     }
   };
-  const useTestWallet = async () => {
+  const refundToTestWallet = async () => {
     setError(undefined);
     setStep("Preparing a test wallet");
     try {
@@ -186,7 +186,7 @@ function EvmPayment({ request, option }: { request: PaymentRequest; option: Paym
         </p>
       </div>
       {!wallet.address && !typed && (
-        <Button full disabled={!!step} onClick={useTestWallet}>
+        <Button full disabled={!!step} onClick={refundToTestWallet}>
           I have none, use a test wallet
         </Button>
       )}

@@ -10,7 +10,7 @@ test("create, share, pay and read the receipt, live on testnet", async ({ browse
   await payee.getByRole("button", { name: "Create the account" }).click();
   await payee.getByLabel("You want to land").fill("5.00");
   await expect(payee.getByLabel("Never pay out less than")).toHaveValue("4.95");
-  await expect(payee.getByText("The payer sends")).toBeVisible();
+  await expect(payee.getByText("The payer sends", { exact: true })).toBeVisible();
   await expectAccessible(payee);
   await payee.getByRole("button", { name: "Create request" }).click();
   await payee.waitForURL(/\/app\/r\/[0-9a-f]{64}$/);

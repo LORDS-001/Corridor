@@ -41,7 +41,7 @@ jobs:
       - run: |
           mkdir -p fuzz/corpus/cctp_parse
           xxd -r -p contracts/corridor_router/testdata/base_sepolia_message.hex fuzz/corpus/cctp_parse/real
-          cargo +nightly fuzz run cctp_parse -- -max_total_time=60
+          cargo +nightly fuzz run cctp_parse --target x86_64-unknown-linux-gnu -- -max_total_time=60
 
   javascript:
     runs-on: ubuntu-latest

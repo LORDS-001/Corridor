@@ -115,6 +115,7 @@ export default function Landing() {
           The SDK builds the transactions and reads requests straight from the ledger. Payers and
           payees sign with their own wallets.
         </p>
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls */}
         <pre className="code" tabIndex={0}>
           {SNIPPET}
         </pre>

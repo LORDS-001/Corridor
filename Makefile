@@ -1,4 +1,4 @@
-.PHONY: install check test e2e demo attack verify dev build fuzz
+.PHONY: install check test e2e demo attack verify start deploy build fuzz
 
 install: ## install JavaScript packages
 	npm ci
@@ -24,8 +24,12 @@ attack: ## the attack lab, live on testnet
 verify: ## check deployments.json against public ledgers, no keys needed
 	npm run verify
 
-dev: ## the quote service and the web app
-	npm run start -w service & trap "kill $$!" EXIT; npm run dev -w web
+start: ## the quote service and the web app
+	npm start
+
+deploy: ## your own copy of the contracts, needed for demo and attack
+	stellar contract build --locked
+	npm run deploy
 
 build:
 	npm run build -w web

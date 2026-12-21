@@ -1,6 +1,6 @@
 import { ShieldX } from "lucide-react";
 import { useTitle } from "../components/layout.tsx";
-import { AddressTag, TxLink } from "../components/ui.tsx";
+import { AddressTag, ScrollTable, TxLink } from "../components/ui.tsx";
 import { deployment } from "../lib/corridor.ts";
 
 /** Which contract raises an error, by its number. */
@@ -26,44 +26,40 @@ export default function Lab() {
           the ledger, for the reason shown.
         </p>
       </div>
-      <div className="card table-wrap" tabIndex={0} role="region" aria-label="Attacks">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Attempt</th>
-              <th>Stopped by</th>
-              <th>Result</th>
-              <th>Error</th>
-              <th>Transaction</th>
-            </tr>
-          </thead>
-          <tbody>
-            {attacks.map((a) => {
-              const code = "code" in a ? a.code : undefined;
-              return (
-                <tr key={a.id}>
-                  <td className="mono">{a.id}</td>
-                  <td className="wrap">{a.attack}</td>
-                  <td>{gate(code)}</td>
-                  <td>
-                    <span className={`badge ${code === undefined ? "gold" : "red"}`}>
-                      <ShieldX size={13} aria-hidden />
-                      {code === undefined ? "Held" : "Blocked"}
-                    </span>
-                  </td>
-                  <td className="mono">
-                    {code === undefined ? "No payout" : `${a.error} #${code}`}
-                  </td>
-                  <td>
-                    <TxLink hash={a.hash} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ScrollTable label="Attacks">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Attempt</th>
+            <th>Stopped by</th>
+            <th>Result</th>
+            <th>Error</th>
+            <th>Transaction</th>
+          </tr>
+        </thead>
+        <tbody>
+          {attacks.map((a) => {
+            const code = "code" in a ? a.code : undefined;
+            return (
+              <tr key={a.id}>
+                <td className="mono">{a.id}</td>
+                <td className="wrap">{a.attack}</td>
+                <td>{gate(code)}</td>
+                <td>
+                  <span className={`badge ${code === undefined ? "gold" : "red"}`}>
+                    <ShieldX size={13} aria-hidden />
+                    {code === undefined ? "Held" : "Blocked"}
+                  </span>
+                </td>
+                <td className="mono">{code === undefined ? "No payout" : `${a.error} #${code}`}</td>
+                <td>
+                  <TxLink hash={a.hash} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </ScrollTable>
       <div className="card stack">
         <h2>The contracts</h2>
         <dl className="facts">

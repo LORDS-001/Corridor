@@ -2,7 +2,15 @@ import type { PaymentRequest } from "@corridor/sdk";
 import { Download, Plus } from "lucide-react";
 import { Link } from "wouter";
 import { ConnectWallet, useTitle } from "../components/layout.tsx";
-import { Button, CopyButton, ErrorNote, Skeleton, StatusBadge, When } from "../components/ui.tsx";
+import {
+  Button,
+  CopyButton,
+  ErrorNote,
+  ScrollTable,
+  Skeleton,
+  StatusBadge,
+  When,
+} from "../components/ui.tsx";
 import { corridor } from "../lib/corridor.ts";
 import { fiat, short, units } from "../lib/format.ts";
 import { useLoad } from "../lib/hooks.ts";
@@ -71,46 +79,44 @@ function Requests({ address }: { address: string }) {
           <strong>{units(sum(held.map((r) => r.usdcRequired)))} USDC</strong>
         </div>
       </div>
-      <div className="card table-wrap" tabIndex={0} role="region" aria-label="Requests">
-        <table>
-          <thead>
-            <tr>
-              <th>Request</th>
-              <th>Status</th>
-              <th className="right">You land</th>
-              <th className="right">Payer sends</th>
-              <th>Deadline</th>
+      <ScrollTable label="Requests">
+        <thead>
+          <tr>
+            <th>Request</th>
+            <th>Status</th>
+            <th className="right">You land</th>
+            <th className="right">Payer sends</th>
+            <th>Deadline</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((r) => (
+            <tr key={r.id}>
+              <td>
+                <span className="address">
+                  <Link href={`/app/r/${r.id}`} className="mono" title={r.id}>
+                    <span className="sr">Request </span>
+                    {short(r.id)}
+                  </Link>
+                  <CopyButton value={r.id} label="request ID" />
+                </span>
+              </td>
+              <td>
+                <StatusBadge status={r.status} />
+              </td>
+              <td className="right num">
+                {fiat(r.fiatAmount)} <span className="muted">{r.fiatCode}</span>
+              </td>
+              <td className="right num">
+                {units(r.usdcRequired)} <span className="muted">USDC</span>
+              </td>
+              <td className="muted">
+                <When date={r.requestExpires} />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {data.map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <span className="address">
-                    <Link href={`/app/r/${r.id}`} className="mono" title={r.id}>
-                      <span className="sr">Request </span>
-                      {short(r.id)}
-                    </Link>
-                    <CopyButton value={r.id} label="request ID" />
-                  </span>
-                </td>
-                <td>
-                  <StatusBadge status={r.status} />
-                </td>
-                <td className="right num">
-                  {fiat(r.fiatAmount)} <span className="muted">{r.fiatCode}</span>
-                </td>
-                <td className="right num">
-                  {units(r.usdcRequired)} <span className="muted">USDC</span>
-                </td>
-                <td className="muted">
-                  <When date={r.requestExpires} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </ScrollTable>
       <div>
         <Button onClick={() => exportCsv(data)}>
           <Download size={16} aria-hidden /> Export as CSV

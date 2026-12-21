@@ -218,3 +218,11 @@ export const Skeleton = ({ lines = 3 }: { lines?: number }) => (
     ))}
   </div>
 );
+
+// Keyboard users can only scroll what they can focus.
+export const ScrollTable = ({ label, children }: { label: string; children: ReactNode }) => (
+  // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls
+  <section className="card table-wrap" tabIndex={0} aria-label={label}>
+    <table>{children}</table>
+  </section>
+);

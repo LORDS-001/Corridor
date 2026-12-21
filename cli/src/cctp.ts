@@ -12,7 +12,7 @@ const rpcUrls: Record<SourceName, string | undefined> = {
 export const chainClient = (name: SourceName) => publicClient(sources[name], rpcUrls[name]);
 
 export function sourceArg(): SourceName {
-  const name = process.argv[2] ?? "base";
+  const name = process.argv[2] ?? "arc";
   if (!isSource(name)) {
     throw new Error(`unknown chain "${name}", use one of: ${Object.keys(sources).join(", ")}`);
   }

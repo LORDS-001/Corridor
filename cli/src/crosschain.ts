@@ -2,10 +2,11 @@
 // deployments.json. The first settles. The second request is cancelled while
 // the money is in transit, so the payer gets it back on Stellar.
 //
-//   node src/crosschain.ts [base|ethereum|arc]
+//   node src/crosschain.ts [arc|base|ethereum]
 import { burnForRequest, sources } from "@corridor/sdk/cctp";
 import { createWalletClient, http } from "viem";
 import { chainClient, sourceArg } from "./cctp.ts";
+import { ensureFunds } from "./fund.ts";
 import { finishBurn } from "./relay.ts";
 import {
   call,
@@ -24,6 +25,7 @@ import { wallets } from "./wallets.ts";
 
 const name = sourceArg();
 const source = sources[name];
+await ensureFunds(name);
 const client = chainClient(name);
 const wallet = createWalletClient({
   account: evmAccount(),

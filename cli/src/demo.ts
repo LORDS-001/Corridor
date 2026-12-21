@@ -3,20 +3,22 @@
 // floor. The parts run side by side and record their transactions in
 // deployments.json.
 //
-//   node src/demo.ts [base|ethereum|arc ...]     default: base
+//   node src/demo.ts [arc|base|ethereum ...]     default: arc
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { isSource } from "@corridor/sdk/cctp";
+import { ensureFunds } from "./fund.ts";
 import { ALL, wallets } from "./wallets.ts";
 
-const chains = process.argv.length > 2 ? process.argv.slice(2) : ["base"];
+const chains = process.argv.length > 2 ? process.argv.slice(2) : ["arc"];
 for (const chain of chains) {
   if (!isSource(chain)) throw new Error(`unknown chain ${chain}`);
 }
 
 // Fund every account first: the parts must not top up from the same one at once.
 await wallets(...ALL);
+for (const chain of chains) if (isSource(chain)) await ensureFunds(chain);
 
 function run(name: string, script: string, ...args: string[]) {
   const file = fileURLToPath(new URL(script, import.meta.url));
