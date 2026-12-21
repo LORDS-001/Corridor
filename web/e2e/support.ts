@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { Keypair } from "@stellar/stellar-sdk";
-import deployment from "../../deployments.json" with { type: "json" };
 import { Corridor, fromHex } from "../../sdk/src/index.ts";
 import { Sponsor } from "../../service/src/sponsor.ts";
+import { deployment } from "../src/lib/deployment.ts";
 
 export { deployment };
 

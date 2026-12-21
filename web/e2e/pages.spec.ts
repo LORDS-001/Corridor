@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { deployment, expectAccessible, fakeService } from "./support.ts";
 
-const landed = deployment.cashouts.find((c) => c.outcome === "landed")!.request;
-const held = deployment.cashouts.find((c) => c.outcome === "held")!.request;
-const refunded = deployment.cctp.find((c) => c.outcome === "refunded")!.request;
+const landed = deployment.cashouts!.find((c) => c.outcome === "landed")!.request;
+const held = deployment.cashouts!.find((c) => c.outcome === "held")!.request;
+const refunded = deployment.cctp!.find((c) => c.outcome === "refunded")!.request;
 
 const PAGES = [
   ["home", "/", "A real testnet payment"],
