@@ -1,0 +1,17 @@
+{
+  "name": "@corridor/service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc",
+    "test": "node --test test/*.test.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@corridor/cli": "*",
+    "@corridor/sdk": "*",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "7.1.2" }
+}

@@ -6,8 +6,8 @@
 // `fillTestForm` submits the test anchor's form directly, with test data.
 import { setTimeout as sleep } from "node:timers/promises";
 import { Address, xdr } from "@stellar/stellar-sdk";
-import { type AccountSigner, isFor, signEntry } from "./smartaccount.ts";
-import { external, server } from "./stellar.ts";
+import { type AccountSigner, isFor, signEntry } from "@corridor/sdk/account";
+import { external, passphrase, server } from "./stellar.ts";
 
 export const HOME = "testanchor.stellar.org";
 const BASE = `https://${HOME}`;
@@ -65,8 +65,8 @@ export async function signIn(signer: AccountSigner): Promise<string> {
   });
   let expiry = Math.max(...expiries);
   if (expiry === 0) expiry = (await server.getLatestLedger()).sequence + 60;
-  const signed = entries.map((entry) =>
-    isFor(entry, signer.account) ? signEntry(entry, signer, expiry) : entry,
+  const signed = entries.flatMap((entry) =>
+    isFor(entry, signer.account) ? signEntry(entry, signer, expiry, passphrase) : [entry],
   );
   const { token } = await call<{ token: string }>(`${BASE}/sep45/auth`, {
     method: "POST",
@@ -88,16 +88,23 @@ export interface Quote {
   fee: { total: string; asset: string };
 }
 
-/** A firm quote for selling `usdc` (a decimal string) for `fiat`. */
-export const firmQuote = (token: string, usdc: string, fiat = "USD") =>
+/**
+ * A firm quote: what `sell_amount` USDC lands as, or how much USDC it takes to
+ * land `buy_amount`. Amounts are decimal strings.
+ */
+export const firmQuote = (
+  token: string,
+  amount: { sell_amount: string } | { buy_amount: string },
+  fiat = "USD",
+) =>
   call<Quote>(`${BASE}/sep38/quote`, {
     method: "POST",
     token,
     body: JSON.stringify({
       sell_asset: USDC,
       buy_asset: `iso4217:${fiat}`,
-      sell_amount: usdc,
       context: "sep24",
+      ...amount,
     }),
   });
 

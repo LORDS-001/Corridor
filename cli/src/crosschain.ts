@@ -3,7 +3,9 @@
 // the money is in transit, so the payer gets it back on Stellar.
 //
 //   node src/crosschain.ts [base|ethereum|arc]
-import { burnForRequest, sourceArg, sources } from "./cctp.ts";
+import { burnForRequest, sources } from "@corridor/sdk/cctp";
+import { createWalletClient, http } from "viem";
+import { chainClient, sourceArg } from "./cctp.ts";
 import { finishBurn } from "./relay.ts";
 import {
   ONE,
@@ -22,6 +24,12 @@ import { wallets } from "./wallets.ts";
 
 const name = sourceArg();
 const source = sources[name];
+const client = chainClient(name);
+const wallet = createWalletClient({
+  account: evmAccount(),
+  chain: source.chain,
+  transport: http(client.transport.url),
+});
 const d = loadDeployment();
 const routerId = d.contracts.router.id;
 // Each chain has its own accounts, so runs for two chains can overlap.
@@ -39,12 +47,12 @@ async function pay(cancelInTransit: boolean) {
   const { value: requestId } = await createRequest(asPayee, payee, admin.publicKey(), asked);
   const before = await Promise.all([payee, payer].map((k) => balance(k.publicKey())));
   const started = Date.now();
-  const burn = await burnForRequest(source, evmAccount(), {
-    router: routerId,
-    requestId,
-    required: asked,
-    refundTo: payer.publicKey(),
-  });
+  const burn = await burnForRequest(
+    source,
+    wallet,
+    { router: routerId, requestId, required: asked, refundTo: payer.publicKey() },
+    client,
+  );
   console.log(`Burned on ${source.chain.name}: ${source.chain.blockExplorers.default.url}/tx/${burn}`);
   if (cancelInTransit) await call(asPayee, "cancel", { id: requestId });
 

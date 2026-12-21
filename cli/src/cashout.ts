@@ -19,15 +19,17 @@ import {
   startWithdrawal,
   waitFor,
 } from "./anchor.ts";
-import { type AccountSigner, type Args, RULE, callAsAccount } from "./smartaccount.ts";
+import { type AccountSigner, RULE } from "@corridor/sdk/account";
 import {
   type Client,
   ONE,
   accounts,
   call,
+  callAsAccount,
   connect,
   explorer,
   external,
+  hex,
   loadDeployment,
   read,
   root,
@@ -51,9 +53,8 @@ export const quoteHash = (quote: Quote) => hash(Buffer.from(quote.id));
 
 // ---------- records ----------
 
-/** The firm quote a request was created with (the PRD's QuoteRecord). */
+/** A firm quote, stored under the hash that the request keeps on-chain. */
 export interface QuoteRecord {
-  request: string;
   quote: Quote;
   created_at: string;
 }
@@ -65,25 +66,31 @@ export interface CashoutJob {
   withdrawal?: string;
   payment?: string;
   recorded?: string;
+  /** Fiat the anchor paid out, as a decimal string. */
+  landed?: string;
   held?: string;
   attempts: number;
   last_error?: string;
 }
 
-function store<T>(file: string) {
-  const path = `${root}.corridor/${file}`;
+/** Where records live. The service keeps its own, apart from the scripts'. */
+export const storeDir = process.env.CORRIDOR_STORE ?? `${root}.corridor`;
+
+export function store<T>(file: string) {
+  const path = `${storeDir}/${file}`;
   const all = (): Record<string, T> =>
     existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
   return {
+    all,
     get: (id: string): T | undefined => all()[id],
     put(id: string, value: T) {
-      mkdirSync(`${root}.corridor`, { recursive: true });
+      mkdirSync(storeDir, { recursive: true });
       writeFileSync(path, JSON.stringify({ ...all(), [id]: value }, null, 2));
     },
   };
 }
 export const quotes = store<QuoteRecord>("quotes.json");
-const jobs = store<CashoutJob>("cashouts.json");
+export const jobs = store<CashoutJob>("cashouts.json");
 
 // ---------- the job ----------
 
@@ -118,17 +125,20 @@ export const muxed = (account: string, memoId: string) => {
   );
 };
 
+/** The guarantee: a quote may only be used if it lands the payee's floor. */
+export const meetsFloor = (quote: Pick<Quote, "buy_amount">, floor: bigint) =>
+  cents(quote.buy_amount) >= floor;
+
 /** The quote to cash out with: the locked one while valid, else a new one. */
-async function currentQuote(token: string, id: string, req: Request) {
-  const locked = quotes.get(id)?.quote;
+async function currentQuote(token: string, req: Request) {
+  const locked = quotes.get(hex(req.quote_hash))?.quote;
   const now = Date.now();
   const stillLocked =
     locked &&
-    Buffer.from(quoteHash(locked)).equals(Buffer.from(req.quote_hash)) &&
     Number(req.quote_expires) * 1_000 > now + 60_000 &&
     Date.parse(locked.expires_at) > now + 60_000;
   if (stillLocked) return { quote: locked, requoted: false };
-  return { quote: await firmQuote(token, usdcString(req.usdc_required)), requoted: true };
+  return { quote: await firmQuote(token, { sell_amount: usdcString(req.usdc_required) }), requoted: true };
 }
 
 export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
@@ -137,7 +147,7 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
   if (req.payee !== c.signer.account) throw new Error(`${id} is not paid to ${c.signer.account}`);
   const job: CashoutJob = jobs.get(id) ?? { request: id, state: "withdrawing", attempts: 0 };
   const save = () => jobs.put(id, job);
-  const as = <T>(client: Client, method: string, args: Args) =>
+  const as = <T>(client: Client, method: string, args: Parameters<typeof callAsAccount>[2]) =>
     callAsAccount<T>(client, method, args, c.signer, c.feePayer);
 
   try {
@@ -148,10 +158,9 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
     const token = await signIn(c.signer);
 
     if (!job.withdrawal) {
-      const { quote, requoted } = await currentQuote(token, id, req);
+      const { quote, requoted } = await currentQuote(token, req);
       job.quote = quote;
-      // The guarantee: never pay out below the payee's floor.
-      if (cents(quote.buy_amount) < req.fiat_floor) {
+      if (!meetsFloor(quote, req.fiat_floor)) {
         if (status === "Paid") job.held = (await as(c.router, "mark_held", { id: requestId })).hash;
         job.state = "held";
         console.log(
@@ -183,7 +192,7 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
       save();
     }
 
-    await waitFor(token, job.withdrawal, ["completed"]);
+    job.landed = (await waitFor(token, job.withdrawal, ["completed"])).amount_out;
     if (!job.recorded) {
       const marked = await as(c.router, "mark_cashed_out", {
         id: requestId,
@@ -192,7 +201,7 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
       job.recorded = marked.hash;
     }
     job.state = "completed";
-    job.last_error = undefined;
+    delete job.last_error;
     return job;
   } catch (e) {
     job.last_error = e instanceof Error ? e.message : String(e);
@@ -202,8 +211,8 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
   }
 }
 
-/** Connects the demo payee's cash-out key. */
-export async function demoCashout(): Promise<Cashout> {
+/** Connects the cash-out key for a payee's smart account. */
+export async function connectCashout(account: string): Promise<Cashout> {
   const d = loadDeployment();
   const { cashout } = await accounts("cashout");
   const [router, usdc, policy] = await Promise.all(
@@ -212,13 +221,14 @@ export async function demoCashout(): Promise<Cashout> {
     ),
   );
   const signer: AccountSigner = {
-    account: d.contracts.demoPayeeAccount.id,
+    account,
     verifier: d.contracts.ed25519Verifier.id,
     key: cashout,
     rule: RULE.cashout,
   };
   return { router, usdc, policy, signer, feePayer: cashout };
 }
+export const demoCashout = () => connectCashout(loadDeployment().contracts.demoPayeeAccount.id);
 
 if (import.meta.main) {
   const id = process.argv[2];

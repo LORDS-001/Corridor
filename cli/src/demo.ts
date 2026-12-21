@@ -7,12 +7,12 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { sources } from "./cctp.ts";
+import { isSource } from "@corridor/sdk/cctp";
 import { ALL, wallets } from "./wallets.ts";
 
 const chains = process.argv.length > 2 ? process.argv.slice(2) : ["base"];
 for (const chain of chains) {
-  if (!Object.hasOwn(sources, chain)) throw new Error(`unknown chain ${chain}`);
+  if (!isSource(chain)) throw new Error(`unknown chain ${chain}`);
 }
 
 // Fund every account first: the parts must not top up from the same one at once.

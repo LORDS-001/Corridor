@@ -10,9 +10,8 @@ import {
   contract,
   hash,
   scValToNative,
-  xdr,
 } from "@stellar/stellar-sdk";
-import { signerScVal } from "./smartaccount.ts";
+import { createAccountOperation, externalSigner } from "@corridor/sdk/account";
 import {
   ONE,
   accounts,
@@ -225,26 +224,17 @@ const accountWasm = await upload("payee_account");
  * cash-out key can only do what cashout_policy allows.
  */
 async function deployPayeeAccount() {
-  const sym = (s: string) => xdr.ScVal.scvSymbol(s);
-  const field = (key: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(key), val });
-  const params = xdr.ScVal.scvMap([
-    field("router", new Address(router.id).toScVal()),
-    field("usdc", new Address(external.usdc).toScVal()),
-    field("web_auth", xdr.ScVal.scvVec([new Address(external.testAnchorWebAuth).toScVal()])),
-  ]);
+  const salt = hash(Buffer.from(`corridor payee ${payee.publicKey()} ${router.id}`));
   const { hash: txHash, result } = await send(
     admin,
-    Operation.createCustomContract({
-      address: new Address(owner),
-      wasmHash: Buffer.from(accountWasm, "hex"),
-      salt: hash(Buffer.from(`corridor payee ${payee.publicKey()} ${router.id}`)),
-      constructorArgs: [
-        xdr.ScVal.scvVec([signerScVal(verifier.id, payee)]),
-        xdr.ScVal.scvVec([signerScVal(verifier.id, cashout)]),
-        xdr.ScVal.scvMap([
-          new xdr.ScMapEntry({ key: new Address(policy.id).toScVal(), val: params }),
-        ]),
-      ],
+    createAccountOperation(owner, salt, {
+      wasmHash: accountWasm,
+      owner: externalSigner(verifier.id, payee.rawPublicKey()),
+      cashout: externalSigner(verifier.id, cashout.rawPublicKey()),
+      policy: policy.id,
+      router: router.id,
+      usdc: external.usdc,
+      webAuth: [external.testAnchorWebAuth],
     }),
   );
   record("deploy payee_account for the demo payee", txHash);
@@ -269,6 +259,7 @@ saveDeployment({
     tUSDX: { asset: tUSDX.toString(), contract: tUSDXContract, testOnly: true },
   },
   external,
+  cashoutKey: cashout.publicKey(),
   transactions,
   attacks: [],
 });

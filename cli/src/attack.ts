@@ -8,12 +8,13 @@
 // because pausing the router would block the others.
 import { setTimeout as sleep } from "node:timers/promises";
 import { Address, Asset, type Keypair, StrKey, nativeToScVal } from "@stellar/stellar-sdk";
+import { buildAsAccount, withArgs } from "@corridor/sdk/account";
+import { sources } from "@corridor/sdk/cctp";
 import { cashOut, demoCashout, muxed, statusOf } from "./cashout.ts";
-import { MINT_RECIPIENT, attested, sources } from "./cctp.ts";
+import { MINT_RECIPIENT, attested } from "./cctp.ts";
 import { blocked, contractKey, edit, forceSettle, i128, recordAttack } from "./lab.ts";
 import { payInUsdc, quotedRequest } from "./payout.ts";
 import { alignPool, swap } from "./pools.ts";
-import { buildAsAccount, withArgs } from "./smartaccount.ts";
 import {
   ONE,
   call,
@@ -22,6 +23,7 @@ import {
   external,
   hex,
   loadDeployment,
+  network,
   passphrase,
   prepare,
   read,
@@ -187,12 +189,17 @@ async function cashout() {
   const elsewhere = new Address(admin.publicKey()).toScVal();
   const usdc = (v: bigint) => nativeToScVal(v, { type: "i128" });
   const transfer = () =>
-    buildAsAccount(c.usdc, "transfer", [from, anchor, usdc(asked)], c.signer, buyer);
+    buildAsAccount(
+      network,
+      { contract: external.usdc, method: "transfer", args: [from, anchor, usdc(asked)] },
+      c.signer,
+      buyer.publicKey(),
+    );
 
-  let tx = withArgs(await transfer(), [from, elsewhere, usdc(asked)], c.signer);
+  let tx = withArgs(await transfer(), [from, elsewhere, usdc(asked)], c.signer, passphrase);
   const wrongAnchor = "Cash out to an anchor the payee did not choose";
   await blocked("A14", wrongAnchor, "AnchorNotAllowed", tx, buyer, policy);
-  tx = withArgs(await transfer(), [from, anchor, usdc(asked + 1n)], c.signer);
+  tx = withArgs(await transfer(), [from, anchor, usdc(asked + 1n)], c.signer, passphrase);
   await blocked("A15", "Cash out more than the request paid", "OverLimit", tx, buyer, policy);
 
   // A16 is not a forged transaction: the rate moves against the payee. The

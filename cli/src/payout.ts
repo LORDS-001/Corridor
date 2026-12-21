@@ -19,10 +19,11 @@ import {
   statusOf,
   usdcString,
 } from "./cashout.ts";
-import { RULE, callAsAccount } from "./smartaccount.ts";
+import { RULE } from "@corridor/sdk/account";
 import {
   ONE,
   call,
+  callAsAccount,
   connect,
   explorer,
   external,
@@ -45,7 +46,7 @@ export async function quotedRequest(
   options: { floorAboveQuote?: boolean; quoteSeconds?: number } = {},
 ) {
   const payee = { ...c.signer, key: owner, rule: RULE.owner };
-  const quote = await firmQuote(await signIn(payee), usdcString(ASKED));
+  const quote = await firmQuote(await signIn(payee), { sell_amount: usdcString(ASKED) });
   const target = cents(quote.buy_amount);
   const floor = options.floorAboveQuote ? target + 1n : (target * 99n) / 100n;
   const now = Math.floor(Date.now() / 1_000);
@@ -73,7 +74,7 @@ export async function quotedRequest(
     payee,
     owner,
   );
-  quotes.put(hex(id), { request: hex(id), quote, created_at: new Date().toISOString() });
+  quotes.put(hex(quoteHash(quote)), { quote, created_at: new Date().toISOString() });
   return { id, hash, quote, floor };
 }
 

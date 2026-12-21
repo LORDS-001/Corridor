@@ -11,12 +11,14 @@ import {
   rpc,
   type xdr,
 } from "@stellar/stellar-sdk";
+import { type AccountSigner, buildAsAccount } from "@corridor/sdk/account";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
 export const passphrase = Networks.TESTNET;
 export const rpcUrl = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
 export const server = new rpc.Server(rpcUrl);
+export const network = { server, passphrase };
 
 /** Contracts on testnet that Corridor uses but did not deploy. */
 export const external = {
@@ -184,6 +186,26 @@ export async function prepare(client: Client, method: string, args: Args): Promi
   return tx.built!;
 }
 
+/**
+ * Calls a contract as a smart account and requires success. Takes ScVals when
+ * the contract's published spec is too narrow for the arguments.
+ */
+export async function callAsAccount<T = unknown>(
+  client: Client,
+  method: string,
+  args: Args | xdr.ScVal[],
+  signer: AccountSigner,
+  feePayer: Keypair,
+): Promise<{ hash: string; value: T }> {
+  const values = Array.isArray(args) ? args : client.spec.funcArgsToScVals(method, args);
+  const callee = { contract: client.options.contractId, method, args: values };
+  const tx = await buildAsAccount(network, callee, signer, feePayer.publicKey());
+  const { hash, result } = await submit(tx, feePayer);
+  if (result.status !== "SUCCESS") throw new Error(`${method} failed in transaction ${hash}`);
+  const value = result.returnValue && client.spec.funcResToNative(method, result.returnValue);
+  return { hash, value: value as T };
+}
+
 // ---------- deployments.json ----------
 
 export interface Deployment {
@@ -191,6 +213,8 @@ export interface Deployment {
   contracts: Record<string, { id: string; wasmHash: string; testOnly?: true }>;
   coins: Record<string, { asset: string; contract: string; testOnly: true }>;
   external: typeof external;
+  /** Corridor's cash-out key, a signer of every payout account. */
+  cashoutKey: string;
   transactions: { step: string; hash: string }[];
   /** Payments that arrived from other chains. `burn` is on `source`. */
   cctp?: { source: string; outcome: string; request: string; burn: string; relay: string }[];

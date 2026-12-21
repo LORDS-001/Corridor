@@ -4,7 +4,8 @@
 //
 //   node src/fund.ts [base|ethereum|arc] [USDC]
 import { setTimeout as sleep } from "node:timers/promises";
-import { STELLAR_DOMAIN, erc20Abi, fees, publicClient, sourceArg, sources } from "./cctp.ts";
+import { STELLAR_DOMAIN, erc20Abi, fees, sources } from "@corridor/sdk/cctp";
+import { chainClient, sourceArg } from "./cctp.ts";
 import { ONE, accounts, call, connect, evmAccount, explorer, external, server } from "./stellar.ts";
 
 const name = sourceArg();
@@ -13,7 +14,7 @@ const amount = BigInt(process.argv[3] ?? 5) * ONE;
 
 const { admin } = await accounts("admin");
 const wallet = evmAccount();
-const client = publicClient(source);
+const client = chainClient(name);
 const balance = () =>
   client.readContract({
     address: source.usdc,

@@ -6,24 +6,27 @@
 //   node src/relay.ts base       watch one chain
 //   node src/relay.ts base 0x…   finish one burn and exit
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { BaseError, parseEventLogs } from "viem";
 import {
-  type Attested,
   HOOK_TAG,
   STELLAR_DOMAIN,
   type SourceName,
-  attested,
   contractBytes32,
-  expirationLedger,
-  fromHex,
-  isAddressedTo,
-  publicClient,
-  reattest,
-  sourceArg,
   sources,
   tokenMessenger,
   tokenMessengerAbi,
+} from "@corridor/sdk/cctp";
+import {
+  type Attested,
+  attested,
+  chainClient,
+  expirationLedger,
+  isAddressedTo,
+  reattest,
+  requestOf,
+  sourceArg,
 } from "./cctp.ts";
 import {
   type Client,
@@ -83,6 +86,7 @@ export async function finishBurn(
 
 // ---------- watching ----------
 
+const HOOK_PREFIX = `0x${Buffer.from(HOOK_TAG).toString("hex")}`;
 /** Public RPCs cap how many blocks one log query may cover. Base allows 200. */
 const BLOCK_RANGE = 200n;
 const POLL_MS = 5_000;
@@ -100,23 +104,75 @@ interface State {
   pending: Pending[];
 }
 
-async function watch(router: Client, names: SourceName[]) {
-  const routerId = router.options.contractId;
-  const recipient = contractBytes32(routerId);
-  const stateFile = `${root}.corridor/relayer.json`;
-  const saved: State | undefined = existsSync(stateFile)
-    ? JSON.parse(readFileSync(stateFile, "utf8"))
-    : undefined;
-  const state: State =
-    saved?.router === routerId ? saved : { router: routerId, nextBlock: {}, pending: [] };
-  mkdirSync(`${root}.corridor`, { recursive: true });
-  const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 2));
+export interface Listener {
+  found?(burn: { source: SourceName; burnTx: string; request: string }): void;
+  relayed?(burn: { source: SourceName; burnTx: string; request: string }, result: Relayed): void;
+}
+
+const reason = (e: unknown) =>
+  e instanceof BaseError ? e.details : e instanceof Error ? e.message.split("\n")[0] : String(e);
+
+/** Watches the source chains and relays every payment to the router. */
+export class Relayer {
+  readonly #router: Client;
+  readonly #names: SourceName[];
+  readonly #listener: Listener;
+  readonly #file: string;
+  readonly #state: State;
+
+  constructor(router: Client, names: SourceName[], stateFile: string, listener: Listener = {}) {
+    this.#router = router;
+    this.#names = names;
+    this.#listener = listener;
+    this.#file = stateFile;
+    const saved: State | undefined = existsSync(stateFile)
+      ? JSON.parse(readFileSync(stateFile, "utf8"))
+      : undefined;
+    const id = router.options.contractId;
+    this.#state = saved?.router === id ? saved : { router: id, nextBlock: {}, pending: [] };
+  }
+
+  /** Queues a burn. Safe to call twice: a finished one is "already done". */
+  add(source: SourceName, burnTx: string) {
+    if (this.#state.pending.some((p) => p.burnTx === burnTx)) return;
+    this.#state.pending.push({ source, burnTx, attempts: 0, retryAt: 0 });
+    this.#save();
+  }
+
+  async run(): Promise<never> {
+    console.log(`Relaying ${this.#names.join(", ")} payments to ${this.#state.router}`);
+    for (;;) {
+      await Promise.all(
+        this.#names.map((name) =>
+          this.#scan(name).catch((e) => console.error(`${name}: ${reason(e)}`)),
+        ),
+      );
+      // One at a time: the relayer's Stellar account has a single sequence number.
+      for (const p of this.#state.pending.filter((p) => p.retryAt <= Date.now())) {
+        try {
+          await this.#advance(p);
+        } catch (e) {
+          p.attempts += 1;
+          p.retryAt = Date.now() + Math.min(POLL_MS * 2 ** p.attempts, MAX_DELAY_MS);
+          console.error(`${p.source}: ${p.burnTx} will be retried: ${reason(e)}`);
+          this.#save();
+        }
+      }
+      await sleep(POLL_MS);
+    }
+  }
+
+  #save() {
+    mkdirSync(dirname(this.#file), { recursive: true });
+    writeFileSync(this.#file, JSON.stringify(this.#state, null, 2));
+  }
 
   /** Queues burns to this router that appeared since the last look. */
-  async function scan(name: SourceName) {
-    const client = publicClient(sources[name]);
+  async #scan(name: SourceName) {
+    const client = chainClient(name);
+    const recipient = contractBytes32(this.#state.router);
     const head = await client.getBlockNumber({ cacheTime: 0 });
-    let from = BigInt(state.nextBlock[name] ?? head);
+    let from = BigInt(this.#state.nextBlock[name] ?? head);
     while (from <= head) {
       const to = from + BLOCK_RANGE - 1n < head ? from + BLOCK_RANGE - 1n : head;
       const logs = await client.getLogs({ address: tokenMessenger, fromBlock: from, toBlock: to });
@@ -124,48 +180,31 @@ async function watch(router: Client, names: SourceName[]) {
         const ours =
           args.destinationDomain === STELLAR_DOMAIN &&
           args.mintRecipient === recipient &&
-          fromHex(args.hookData).subarray(0, HOOK_TAG.length).toString() === HOOK_TAG;
-        if (ours && !state.pending.some((p) => p.burnTx === transactionHash)) {
-          console.log(`${name}: found burn ${transactionHash}`);
-          state.pending.push({ source: name, burnTx: transactionHash, attempts: 0, retryAt: 0 });
-        }
+          args.hookData.startsWith(HOOK_PREFIX);
+        if (!ours) continue;
+        const request = args.hookData.slice(HOOK_PREFIX.length, HOOK_PREFIX.length + 64);
+        console.log(`${name}: found burn ${transactionHash}`);
+        this.add(name, transactionHash);
+        this.#listener.found?.({ source: name, burnTx: transactionHash, request });
       }
       from = to + 1n;
-      state.nextBlock[name] = from.toString();
-      save();
+      this.#state.nextBlock[name] = from.toString();
+      this.#save();
     }
   }
 
-  async function advance(p: Pending) {
+  async #advance(p: Pending) {
     const messages = await attested(sources[p.source].domain, p.burnTx);
     if (!messages) return;
-    for (const message of messages.filter((m) => isAddressedTo(m.message, routerId))) {
-      const { outcome, hash } = await relay(router, message);
-      console.log(`${p.source}: ${p.burnTx} ${outcome}${hash ? ` in ${explorer(hash)}` : ""}`);
+    for (const message of messages.filter((m) => isAddressedTo(m.message, this.#state.router))) {
+      const result = await relay(this.#router, message);
+      const link = result.hash ? ` in ${explorer(result.hash)}` : "";
+      console.log(`${p.source}: ${p.burnTx} ${result.outcome}${link}`);
+      const request = requestOf(message.message);
+      this.#listener.relayed?.({ source: p.source, burnTx: p.burnTx, request }, result);
     }
-    state.pending = state.pending.filter((other) => other !== p);
-    save();
-  }
-
-  const reason = (e: unknown) =>
-    e instanceof BaseError ? e.details : e instanceof Error ? e.message.split("\n")[0] : String(e);
-  console.log(`Relaying ${names.join(", ")} payments to ${routerId}`);
-  for (;;) {
-    await Promise.all(
-      names.map((name) => scan(name).catch((e) => console.error(`${name}: ${reason(e)}`))),
-    );
-    // One at a time: the relayer's Stellar account has a single sequence number.
-    for (const p of state.pending.filter((p) => p.retryAt <= Date.now())) {
-      try {
-        await advance(p);
-      } catch (e) {
-        p.attempts += 1;
-        p.retryAt = Date.now() + Math.min(POLL_MS * 2 ** p.attempts, MAX_DELAY_MS);
-        console.error(`${p.source}: ${p.burnTx} will be retried: ${reason(e)}`);
-        save();
-      }
-    }
-    await sleep(POLL_MS);
+    this.#state.pending = this.#state.pending.filter((other) => other !== p);
+    this.#save();
   }
 }
 
@@ -177,6 +216,7 @@ if (import.meta.main) {
     const { outcome, hash } = await finishBurn(router, sourceArg(), burnTx);
     console.log(`${outcome}${hash ? ` ${explorer(hash)}` : ""}`);
   } else {
-    await watch(router, process.argv[2] ? [sourceArg()] : (Object.keys(sources) as SourceName[]));
+    const names = process.argv[2] ? [sourceArg()] : (Object.keys(sources) as SourceName[]);
+    await new Relayer(router, names, `${root}.corridor/relayer.json`).run();
   }
 }

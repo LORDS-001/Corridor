@@ -6,6 +6,9 @@
   "engines": {
     "node": ">=22.18"
   },
+  "exports": {
+    "./*": "./src/*"
+  },
   "scripts": {
     "check": "tsc",
     "test": "node --test test/*.test.ts",
@@ -20,6 +23,7 @@
     "cashout": "node src/cashout.ts"
   },
   "dependencies": {
+    "@corridor/sdk": "*",
     "@stellar/stellar-sdk": "17.5.0",
     "viem": "2.58.14"
   },
