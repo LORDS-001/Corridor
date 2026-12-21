@@ -372,7 +372,8 @@ export class Corridor {
 
   /** Deploys the wallet's payout account. Only needed once. */
   async createPayoutAccount(wallet: string): Promise<Transaction> {
-    const { contracts, external, cashoutKey } = this.deployment;
+    const { contracts, external } = this.deployment;
+    const cashoutKey = await this.#cashoutKey();
     const operation = createAccountOperation(wallet, walletSalt(wallet, this.router), {
       wasmHash: contracts.demoPayeeAccount.wasmHash,
       owner: delegatedSigner(wallet),
@@ -503,6 +504,14 @@ export class Corridor {
       amount: String(input.amount),
     });
     return this.#call(`/v1/quotes?${query}`);
+  }
+
+  /** The key that will send payouts: the service's own, limited by cashout_policy. */
+  async #cashoutKey(): Promise<string> {
+    if (!this.hasService) return this.deployment.cashoutKey;
+    const config = await this.#call<{ router: string; cashoutKey: string }>("/v1/config");
+    if (config.router !== this.router) throw new Error("The service runs on another deployment");
+    return config.cashoutKey;
   }
 
   progress = (id: string) => this.#call<Progress>(`/v1/requests/${id}`);

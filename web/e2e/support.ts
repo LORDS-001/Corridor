@@ -33,6 +33,11 @@ export async function fakeService(page: Page) {
       },
     });
   });
+  await page.route("**/v1/config", (route) =>
+    route.fulfill({
+      json: { router: deployment.contracts.router.id, cashoutKey: deployment.cashoutKey },
+    }),
+  );
   await page.route("**/v1/requests/**", (route) => route.fulfill({ json: {} }));
 }
 

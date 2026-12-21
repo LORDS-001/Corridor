@@ -16,6 +16,7 @@
     "demo": "node src/demo.ts",
     "attack": "node src/attack.ts",
     "verify": "node src/verify.ts",
+    "readme": "node src/readme.ts",
     "pay": "node src/pay.ts",
     "crosschain": "node src/crosschain.ts",
     "payout": "node src/payout.ts",

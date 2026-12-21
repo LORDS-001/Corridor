@@ -21,7 +21,8 @@
     "fund": "npm run fund -w cli --",
     "demo": "npm run demo -w cli --",
     "attack": "npm run attack -w cli --",
-    "verify": "npm run verify -w cli --"
+    "verify": "npm run verify -w cli --",
+    "readme": "npm run readme -w cli"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11"

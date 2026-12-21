@@ -81,7 +81,7 @@ const buyUsdc = (who: Keypair, amount: bigint, maxXlm: string) =>
 await Promise.all([
   send(admin, trust(usdc), buyUsdc(admin, POOL_SIZE * missingPools + 100n, "6000")),
   send(payee, trust(usdc)),
-  send(payer, trust(usdc), trust(tPYUSD), trust(tUSDX), buyUsdc(payer, 200n, "1000")),
+  send(payer, trust(usdc), trust(tPYUSD), trust(tUSDX), buyUsdc(payer, 400n, "2000")),
 ]);
 await send(
   admin,

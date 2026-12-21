@@ -179,7 +179,7 @@ async function watchPayments(): Promise<never> {
 // ---------- payments from other chains ----------
 
 const burns = store<NonNullable<Progress["burn"]>>("burns.json");
-const { relayer: relayerKey } = await accounts("relayer", "cashout");
+const { relayer: relayerKey, cashout: cashoutKey } = await accounts("relayer", "cashout");
 const relayer = new Relayer(
   await connect(corridor.router, relayerKey),
   Object.keys(sources) as SourceName[],
@@ -239,6 +239,12 @@ async function health() {
 const REQUEST = "^/v1/requests/([0-9a-fA-F]{64})";
 const routes: Route[] = [
   ["GET", /^\/v1\/health$/, health],
+  // New payout accounts must let this service's key in, whoever runs the service.
+  [
+    "GET",
+    /^\/v1\/config$/,
+    async () => ({ router: corridor.router, cashoutKey: cashoutKey.publicKey() }),
+  ],
   ["GET", /^\/v1\/quotes$/, quote],
   ["POST", /^\/v1\/requests\/prepare$/, prepare],
   ["GET", new RegExp(`${REQUEST}$`), async (call) => progress(requestId(call))],
