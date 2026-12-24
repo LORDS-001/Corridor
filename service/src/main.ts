@@ -18,6 +18,7 @@ import {
   storeDir,
   toUnits,
 } from "@corridor/cli/cashout.ts";
+import { isReadOnly } from "@corridor/cli/json-file.ts";
 import { Relayer } from "@corridor/cli/relay.ts";
 import {
   accounts,
@@ -163,7 +164,10 @@ const payouts = new Payouts({
 
 /** Pays out every request that was quoted here, as soon as it is paid. */
 async function watchPayments(): Promise<never> {
-  const saved = store<{ cursor: string }>("events.json");
+  // Where to read on from. Lost, it restarts at the newest ledger; replaying an
+  // event is harmless, because a request is paid out once.
+  const saved = store<{ cursor: string }>("events.json", { disposable: true });
+  let savedAt = 0;
   const paid = xdr.ScVal.scvSymbol("paid").toXDR("base64");
   const filters = [
     { type: "contract" as const, contractIds: [corridor.router], topics: [[paid, "**"]] },
@@ -183,10 +187,16 @@ async function watchPayments(): Promise<never> {
       }
       if (page.cursor !== cursor) {
         cursor = page.cursor;
-        saved.put(corridor.router, { cursor });
+        // The cursor moves with every ledger: save it once a minute, or when it matters.
+        if (page.events.length > 0 || Date.now() - savedAt > 60_000) {
+          saved.put(corridor.router, { cursor });
+          savedAt = Date.now();
+        }
       }
     } catch (e) {
       log("watch_failed", { error: String(e) });
+      // A restart mounts the disk again. Running on would save nothing.
+      if (isReadOnly(e)) process.exit(1);
       // The saved cursor can fall out of the RPC server's history.
       if (/cursor|startLedger|range/i.test(String(e))) cursor = undefined;
     }

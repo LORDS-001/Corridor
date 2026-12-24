@@ -5,8 +5,7 @@
 //   node src/relay.ts            watch every source chain
 //   node src/relay.ts base       watch one chain
 //   node src/relay.ts base 0x…   finish one burn and exit
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   contractBytes32,
@@ -28,6 +27,7 @@ import {
   requestOf,
   sourceArg,
 } from "./cctp.ts";
+import { writeJson } from "./json-file.ts";
 import {
   accounts,
   type Client,
@@ -171,8 +171,7 @@ export class Relayer {
   }
 
   #save() {
-    mkdirSync(dirname(this.#file), { recursive: true });
-    writeFileSync(this.#file, JSON.stringify(this.#state, null, 2));
+    writeJson(this.#file, this.#state);
   }
 
   /** Queues burns to this router that appeared since the last look. */

@@ -9,10 +9,11 @@
 // Each step is saved, so running it again resumes instead of paying twice.
 //
 //   node src/cashout.ts <request id>
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { type AccountSigner, RULE } from "@corridor/sdk/account";
 import { Address, hash, type Keypair, nativeToScVal, StrKey } from "@stellar/stellar-sdk";
 import { fillTestForm, firmQuote, type Quote, signIn, startWithdrawal, waitFor } from "./anchor.ts";
+import { writeJson } from "./json-file.ts";
 import {
   accounts,
   type Client,
@@ -69,17 +70,27 @@ export interface CashoutJob {
 /** Where records live. The service keeps its own, apart from the scripts'. */
 export const storeDir = process.env.CORRIDOR_STORE ?? `${root}.corridor`;
 
-export function store<T>(file: string) {
+/**
+ * Records kept in one JSON file. A damaged file stops the process, so that
+ * nothing is lost by accident, unless the records are `disposable`: ones the
+ * process can rebuild, which it then starts over.
+ */
+export function store<T>(file: string, { disposable = false } = {}) {
   const path = `${storeDir}/${file}`;
-  const all = (): Record<string, T> =>
-    existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+  const all = (): Record<string, T> => {
+    if (!existsSync(path)) return {};
+    try {
+      return JSON.parse(readFileSync(path, "utf8"));
+    } catch (e) {
+      if (!disposable) throw new Error(`${path} is damaged: ${e}`);
+      console.error(`${path} is damaged, so it starts over: ${e}`);
+      return {};
+    }
+  };
   return {
     all,
     get: (id: string): T | undefined => all()[id],
-    put(id: string, value: T) {
-      mkdirSync(storeDir, { recursive: true });
-      writeFileSync(path, JSON.stringify({ ...all(), [id]: value }, null, 2));
-    },
+    put: (id: string, value: T) => writeJson(path, { ...all(), [id]: value }),
   };
 }
 export const quotes = store<QuoteRecord>("quotes.json");

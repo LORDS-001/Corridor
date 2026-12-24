@@ -1,5 +1,5 @@
 // Shared testnet plumbing: accounts, contract calls and deployments.json.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { type AccountSigner, buildAsAccount } from "@corridor/sdk/account";
@@ -15,6 +15,7 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { writeJson } from "./json-file.ts";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
 export const passphrase = Networks.TESTNET;
@@ -47,10 +48,7 @@ const keysFile = `${root}.corridor/keys.json`;
 const loadKeys = (): Record<string, string> =>
   existsSync(keysFile) ? JSON.parse(readFileSync(keysFile, "utf8")) : {};
 
-function saveKeys(keys: Record<string, string>) {
-  mkdirSync(`${root}.corridor`, { recursive: true });
-  writeFileSync(keysFile, JSON.stringify(keys, null, 2), { mode: 0o600 });
-}
+const saveKeys = (keys: Record<string, string>) => writeJson(keysFile, keys, 0o600);
 
 /** The demo payer's throwaway wallet on EVM testnets. */
 export function evmAccount() {
