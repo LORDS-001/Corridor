@@ -1,0 +1,26 @@
+# Is the public app up? A failed scheduled run emails the repository's owner.
+name: Live
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: https://corridor-production-c111f86c.up.railway.app
+    steps:
+      # A service that has slept answers once it wakes, so allow a minute.
+      - run: |
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -sf -m 20 "$URL/v1/health") && break
+            sleep 10
+          done
+          echo "$body"
+          test "$(echo "$body" | jq -r '[.stellar, .anchor, .oracles] | all(. == "ok")')" = true
+      - run: curl -sf -m 20 "$URL/" | grep -q '<div id="root">'
