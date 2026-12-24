@@ -102,7 +102,8 @@ ledger shows both numbers, so a broken promise would be visible, but it is not p
   the service's public key for fees, so changing that key would need a migration.
 - A passkey account can receive and withdraw, but the checkout does not let it pay.
 - The service keeps its state in files, so it runs as a single instance. Payouts resume after a
-  restart.
+  restart. Each file is replaced in one step, and the service exits if its disk turns read-only,
+  so that the host restarts it.
 - The heaviest call uses about 3% of the network's compute limit per transaction. `verify`
   measures this from the recorded transactions.
 

@@ -90,9 +90,21 @@ const HOOK_PREFIX = `0x${Buffer.from(HOOK_TAG).toString("hex")}`;
 /** Public RPCs cap how many blocks one log query may cover. Base allows 200. */
 const BLOCK_RANGE = 200n;
 const POLL_MS = 5_000;
+/** Queries per chain per round, so a backlog of blocks never holds up a known burn. */
+const RANGES_PER_ROUND = 20;
 const MAX_DELAY_MS = 10 * 60_000;
 /** Circle signs within minutes. A hash it has not seen after this long is not a burn. */
 const GIVE_UP_MS = 2 * 86_400_000;
+
+/** The block ranges to read next, from `from` toward `head`, at most `limit` of them. */
+export function ranges(from: bigint, head: bigint, limit = RANGES_PER_ROUND): [bigint, bigint][] {
+  const out: [bigint, bigint][] = [];
+  for (let start = from; start <= head && out.length < limit; start += BLOCK_RANGE) {
+    const end = start + BLOCK_RANGE - 1n;
+    out.push([start, end < head ? end : head]);
+  }
+  return out;
+}
 
 /** When to ask Circle again about a burn queued `age` ago, or undefined to stop asking. */
 export const nextLook = (age: number) =>
@@ -150,11 +162,8 @@ export class Relayer {
   async run(): Promise<never> {
     console.log(`Relaying ${this.#names.join(", ")} payments to ${this.#state.router}`);
     for (;;) {
-      await Promise.all(
-        this.#names.map((name) =>
-          this.#scan(name).catch((e) => console.error(`${name}: ${reason(e)}`)),
-        ),
-      );
+      // Burns the app reported come first. Scanning blocks only finds the ones
+      // whose payer closed the page, and after downtime it has a backlog.
       // One at a time: the relayer's Stellar account has a single sequence number.
       for (const p of this.#state.pending.filter((p) => p.retryAt <= Date.now())) {
         try {
@@ -166,6 +175,11 @@ export class Relayer {
           this.#save();
         }
       }
+      await Promise.all(
+        this.#names.map((name) =>
+          this.#scan(name).catch((e) => console.error(`${name}: ${reason(e)}`)),
+        ),
+      );
       await sleep(POLL_MS);
     }
   }
@@ -179,10 +193,9 @@ export class Relayer {
     const client = chainClient(name);
     const recipient = contractBytes32(this.#state.router);
     const head = await client.getBlockNumber({ cacheTime: 0 });
-    let from = BigInt(this.#state.nextBlock[name] ?? head);
-    while (from <= head) {
-      const to = from + BLOCK_RANGE - 1n < head ? from + BLOCK_RANGE - 1n : head;
-      const logs = await client.getLogs({ address: tokenMessenger, fromBlock: from, toBlock: to });
+    const from = BigInt(this.#state.nextBlock[name] ?? head);
+    for (const [start, to] of ranges(from, head)) {
+      const logs = await client.getLogs({ address: tokenMessenger, fromBlock: start, toBlock: to });
       for (const { args, transactionHash } of parseEventLogs({ abi: tokenMessengerAbi, logs })) {
         const ours =
           args.destinationDomain === STELLAR_DOMAIN &&
@@ -194,10 +207,9 @@ export class Relayer {
         this.add(name, transactionHash);
         this.#listener.found?.({ source: name, burnTx: transactionHash, request });
       }
-      from = to + 1n;
-      this.#state.nextBlock[name] = from.toString();
-      this.#save();
+      this.#state.nextBlock[name] = (to + 1n).toString();
     }
+    this.#save();
   }
 
   async #advance(p: Pending) {

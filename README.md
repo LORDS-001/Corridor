@@ -8,6 +8,9 @@ another dollar coin. The payee gets that amount through a Stellar anchor, or kee
 
 Built on [Stellar](https://stellar.org). Runs on testnet. The contracts are not audited.
 
+**Try it:** [corridor-production-c111f86c.up.railway.app](https://corridor-production-c111f86c.up.railway.app). Choose **Try it with a test
+wallet**: there is nothing to install or fund.
+
 <img src="docs/receipt.png" alt="A Corridor receipt: 5.00 USD landed, paid from Base, with a transaction hash for each step" width="380">
 
 ## Check it in 30 seconds
@@ -169,6 +172,22 @@ npm run verify          # check your own record
 
 The [From scratch](https://github.com/LORDS-001/Corridor/actions/workflows/from-scratch.yml) workflow
 does all of this on a clean machine with new keys, then pays through a browser and cashes out.
+
+### Host it
+
+The [Dockerfile](Dockerfile) runs the app and the service at one address. On first start it makes
+its own testnet keys and keeps them, with its records, in `/app/.corridor`: mount a volume there.
+
+```bash
+docker build --build-arg SITE_URL=https://your.domain -t corridor .
+docker run -p 8787:8787 -v corridor:/app/.corridor corridor
+```
+
+Behind a proxy, set `CLIENT_IP_HEADER` to the header that carries the visitor's address
+(`x-real-ip` on Railway), so each visitor gets their own rate limit. The
+[Container](https://github.com/LORDS-001/Corridor/actions/workflows/container.yml) workflow builds
+the image on every push, checks that no key is in it, and pays through it in a browser. Choose the
+domain before anyone signs up: passkeys only work on the domain where they were made.
 
 Every key these create is a throwaway testnet key, kept in `.corridor/`. The demo pays from Arc,
 where USDC is also the gas, and sends itself what it needs. Paying from Base needs a little
