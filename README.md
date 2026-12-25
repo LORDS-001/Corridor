@@ -61,8 +61,8 @@ Each row is a real testnet transaction.
 | Rate fell below the floor: held, the payee keeps the USDC | [`d481b03e…`](https://stellar.expert/explorer/testnet/tx/d481b03e89c4b97233b6d84457b8c742554da0729462dca2d05b7f2fd4302bf9) |
 | Request made with a passkey: no wallet, no XLM | [`247e8783…`](https://stellar.expert/explorer/testnet/tx/247e8783a5d5f7f679e3f402de20628249eba3751404ad46e1e5cfd2fcd875bb) |
 | Its payout to the anchor | [`7904cf9a…`](https://stellar.expert/explorer/testnet/tx/7904cf9a73a00729a939eaac37d8531ea1a621318e5c49192761b9d6ae33d586) |
-| An AI agent's USDC, sent with x402 | [`371449ee…`](https://stellar.expert/explorer/testnet/tx/371449ee1e418806071a8879642f60c0a247fd8cf9adb6756a26ec6672234094) |
-| The same payment settled through the router | [`d903b8bb…`](https://stellar.expert/explorer/testnet/tx/d903b8bb95d0c60f6cf662b449a91a1202eb034061ef9caacabccec98d28d28d) |
+| An AI agent's USDC, sent with x402 | [`726028f4…`](https://stellar.expert/explorer/testnet/tx/726028f401f496beb77e3238303ed67161ae5e362f6140d41cf0943a434f9c65) |
+| The same payment settled through the router | [`13a4e9e9…`](https://stellar.expert/explorer/testnet/tx/13a4e9e9826e8413f20c4949c99583cc6a596e67373c70d8c0b928f2184fa555) |
 <!-- /steps -->
 
 ## Attack lab

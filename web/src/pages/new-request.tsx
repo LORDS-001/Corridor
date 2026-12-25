@@ -54,6 +54,8 @@ function Setup({ address, onDone }: { address: string; onDone(): void }) {
 
 /** Every anchor the service asked, best first, and why the others cannot be used. */
 function Compared({ offers }: { offers: AnchorOffer[] }) {
+  // "Best" means something only when there was more than one quote.
+  const quoted = offers.filter((offer) => !offer.unavailable).length;
   return (
     <details className="compare">
       <summary>Compared {offers.length} anchors</summary>
@@ -68,7 +70,7 @@ function Compared({ offers }: { offers: AnchorOffer[] }) {
                 </span>
               ) : (
                 <span className="badge green">
-                  <CheckCircle size={13} aria-hidden /> {i === 0 ? "Best rate" : "Quoted"}
+                  <CheckCircle size={13} aria-hidden /> {i === 0 && quoted > 1 ? "Best rate" : "Quoted"}
                 </span>
               )}
             </div>
