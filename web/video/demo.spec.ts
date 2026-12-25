@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { deployment } from "../src/lib/deployment.ts";
 
-/** Reading time for a caption: about three words a second, never under three seconds. */
-const hold = (text: string) => Math.max(3000, text.split(/\s+/).length * 330);
+/** Reading time for a caption: about four words a second, never under two and a half seconds. */
+const hold = (text: string) => Math.max(2500, text.split(/\s+/).length * 260);
 
 async function caption(page: Page, text: string, ms = hold(text)) {
   await page.evaluate((text) => {
@@ -67,11 +67,16 @@ function verify(): Promise<string> {
 test("Corridor demo", async ({ page, context, baseURL }) => {
   const checked = verify();
 
-  await card(page, "Get paid from anywhere. Land the exact amount.", [
-    "Sending $200 to Sub-Saharan Africa costs 8.46% on average. (World Bank, Q3 2025)",
-    "A freelancer paid from abroad finds out what arrived only after it arrives.",
-    "Corridor turns it around: the payee names the amount, the app works out what the payer sends.",
-  ]);
+  await card(
+    page,
+    "Get paid from anywhere. Land the exact amount.",
+    [
+      "Sending $200 to Sub-Saharan Africa costs 8.46% on average. (World Bank, Q3 2025)",
+      "A freelancer paid from abroad finds out what arrived only after it arrives.",
+      "Corridor turns it around: the payee names the amount, the app works out what the payer sends.",
+    ],
+    9_000,
+  );
 
   await page.goto("/");
   await caption(
@@ -105,7 +110,6 @@ test("Corridor demo", async ({ page, context, baseURL }) => {
       "Corridor reads what each anchor publishes, ranks their quotes, and says why it can't use the rest.",
     );
   }
-  await caption(page, "The quote says how much USDC the payer sends so that 5 USD lands.");
   await page.getByRole("button", { name: "Create request" }).click();
   await page.waitForURL(/\/app\/r\/[0-9a-f]{64}$/);
   const id = page.url().split("/").at(-1)!;
@@ -155,17 +159,6 @@ test("Corridor demo", async ({ page, context, baseURL }) => {
   await receipt.click();
   await expect(page.getByText("Received by the payee")).toBeVisible();
   await caption(page, "The receipt links every step to the public ledger.");
-  await caption(
-    page,
-    "Next, Corridor cashes it out through the anchor, if the rate is still above the floor.",
-  );
-  await expect(page.getByText("Cashed out", { exact: true }).first())
-    .toBeVisible({ timeout: 150_000 })
-    .catch(() => undefined);
-  await caption(
-    page,
-    "The payout key can only send this request's USDC to the anchor it names, once.",
-  );
 
   // From another chain.
   const base = deployment.cctp?.find((c) => c.source === "base" && c.outcome === "settled");
@@ -176,11 +169,6 @@ test("Corridor demo", async ({ page, context, baseURL }) => {
       page,
       "This one was paid from Base. USDC is burned there with Circle's CCTP, and only the router can claim it on Stellar.",
     );
-    await page.mouse.wheel(0, 400);
-    await caption(
-      page,
-      "If the request had closed in the meantime, the router would refund the payer instead.",
-    );
   }
 
   // The attack lab.
@@ -189,21 +177,49 @@ test("Corridor demo", async ({ page, context, baseURL }) => {
     page,
     `${deployment.attacks.length} ways to cheat, each submitted for real. ${deployment.attacks.filter((a) => a.code !== undefined).length} failed on the ledger; the rest were held at the floor.`,
   );
-  await page.mouse.wheel(0, 500);
+
+  // Back to the first payment, which the anchor has cashed out meanwhile.
+  await page.goto(`/r/${id}`);
+  await expect(page.getByText("Received by the payee")).toBeVisible();
+  await expect(page.getByText("Cashed out", { exact: true }).first())
+    .toBeVisible({ timeout: 150_000 })
+    .catch(() => undefined);
   await caption(
     page,
-    "Depegged coins, stale or split oracles, a manipulated pool, replays, underpaying by one unit.",
+    "The payout key can only send this request's USDC to the anchor it names, once.",
+  );
+
+  // The same in a chat.
+  await card(
+    page,
+    "Also in Telegram",
+    [
+      "/request 5 → a link and a QR code. /pay → paid in one tap from the chat.",
+      "The payee hears: Paid, then Cashed out, 5.00 USD landed. /prices every morning.",
+      "npm run try -w telegram runs it all against testnet, with no bot token.",
+    ],
+    8_000,
   );
 
   // Anyone can check.
-  await card(page, "Don't trust this video. Check it.", [
-    "git clone https://github.com/LORDS-001/Corridor",
-    "npm ci && npm run verify",
-    `Just now: ${await checked}, read from public ledgers with no keys.`,
-  ]);
-  await card(page, "Corridor", [
-    "Pay from Stellar, Base, Ethereum or Arc. Land the exact amount, through a Stellar anchor.",
-    String(baseURL).replace(/^https:\/\//, ""),
-    "github.com/LORDS-001/Corridor",
-  ]);
+  await card(
+    page,
+    "Don't trust this video. Check it.",
+    [
+      "git clone https://github.com/LORDS-001/Corridor",
+      "npm ci && npm run verify",
+      `Just now: ${await checked}, read from public ledgers with no keys.`,
+    ],
+    7_000,
+  );
+  await card(
+    page,
+    "Corridor",
+    [
+      "Pay from Stellar, Base, Ethereum or Arc. Land the exact amount, through a Stellar anchor.",
+      String(baseURL).replace(/^https:\/\//, ""),
+      "github.com/LORDS-001/Corridor",
+    ],
+    5_000,
+  );
 });
