@@ -13,6 +13,7 @@ Get paid from anywhere. Land the exact amount.
 ## Links
 
 - App: https://corridor-production-c111f86c.up.railway.app (choose "Try it with a test wallet")
+- Telegram bot: https://t.me/CorridorStellarBot (send /start)
 - Code: https://github.com/LORDS-001/Corridor
 - Demo video: [YouTube link]
 - Contracts and transactions: `deployments.json` in the repository, checked by `npm run verify`

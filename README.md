@@ -30,7 +30,8 @@ that currency. Corridor already reads each anchor's published terms and says whi
 use.
 
 **Try it:** [corridor-production-c111f86c.up.railway.app](https://corridor-production-c111f86c.up.railway.app). Choose **Try it with a test
-wallet**: there is nothing to install or fund.
+wallet**: there is nothing to install or fund. Or in Telegram:
+[@CorridorStellarBot](https://t.me/CorridorStellarBot), and send `/start`.
 
 <p align="center"><img src="docs/images/landing.png" alt="Corridor's landing page: Get paid from anywhere. Land the exact amount. Beside it, a real testnet payment of 8.57 USD, paid on Stellar and paid out by the anchor"></p>
 
@@ -240,7 +241,7 @@ the test USDC it needs with test XLM. Set `CORRIDOR_SECRET_KEY` to use your own 
 
 ## In Telegram
 
-The bot does in a chat what the app does on Stellar. Each chat gets its own testnet wallet.
+[@CorridorStellarBot](https://t.me/CorridorStellarBot) does in a chat what the app does on Stellar. Each chat gets its own testnet wallet.
 
 - **Get paid.** `/request 5` makes a request on the ledger and sends its link with a QR code.
   `/quote` compares the anchors first. `/requests`, `/wallet` and `/withdraw` follow the money.
@@ -275,7 +276,7 @@ Request 1661eb…db97: ✅ Cashed out
 Request 1661eb…db97: 4 passed, 0 failed
 ```
 
-To run it in Telegram, make a bot with [@BotFather](https://t.me/BotFather) and start it with its
+To run your own copy, make a bot with [@BotFather](https://t.me/BotFather) and start it with its
 token: `TELEGRAM_BOT_TOKEN=... npm run telegram`. The container runs it beside the service when
 that variable is set. The bot keeps each chat's testnet key in `.corridor/telegram.json`, so it
 holds the test money it moves: fine on testnet, and not how a mainnet version would work.
