@@ -1,12 +1,33 @@
 # Corridor
 
+[![Verify](https://github.com/LORDS-001/Corridor/actions/workflows/verify.yml/badge.svg)](https://github.com/LORDS-001/Corridor/actions/workflows/verify.yml)
+[![Live](https://github.com/LORDS-001/Corridor/actions/workflows/live.yml/badge.svg)](https://github.com/LORDS-001/Corridor/actions/workflows/live.yml)
+[![CI](https://github.com/LORDS-001/Corridor/actions/workflows/ci.yml/badge.svg)](https://github.com/LORDS-001/Corridor/actions/workflows/ci.yml)
+
 **Get paid from anywhere. Land the exact amount.**
 
 Corridor is a payment link for people who are paid from abroad. The payee names the amount they
 want in local money and a floor. The payer pays in USDC on Stellar, Base, Ethereum or Arc, or in
 another dollar coin. The payee gets that amount through a Stellar anchor, or keeps the dollars.
 
-Built on [Stellar](https://stellar.org). Runs on testnet. The contracts are not audited.
+- **The payee names what lands.** The app works out what the payer sends, from any of four
+  chains, and returns anything over in the same transaction.
+- **The payout key is on a leash.** Corridor can send one paid request's USDC to the anchor that
+  request names, once, and the contract refuses anything else. If the rate falls below the
+  payee's floor, Corridor holds the payout and the payee keeps the USDC.
+- **Every claim can be checked.** Sixteen ways to cheat were tried live: fifteen failed on the
+  ledger, and one payout was held at the floor. `npm run verify` checks every payment and attack
+  on this page from public ledgers, with no keys. The Verify badge above runs it every day.
+
+Built on [Stellar](https://stellar.org) for
+[Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). All
+of it was written from 2026-12-20, inside the submission window. Runs on testnet. The contracts
+are not audited.
+
+On testnet the payout lands in US dollars, because the one test anchor that can quote pays out
+only USD. On mainnet the same flow lands naira, shillings or pesos through an anchor that pays out
+that currency. Corridor already reads each anchor's published terms and says which ones it can
+use.
 
 **Try it:** [corridor-production-c111f86c.up.railway.app](https://corridor-production-c111f86c.up.railway.app). Choose **Try it with a test
 wallet**: there is nothing to install or fund.
@@ -41,6 +62,12 @@ Freelancers and small exporters who invoice clients abroad. They do not know wha
 until it arrives: fees and rates come off along the way, and the client often holds dollars on a
 different chain. Corridor turns this around. The payee says what must land, and the app works out
 what the payer sends.
+
+It matters most where fees are highest. Sending $200 to Sub-Saharan Africa cost 8.46% on average
+in the third quarter of 2025, against 6.36% worldwide and a UN target of 3%
+([World Bank, Remittance Prices Worldwide](https://remittanceprices.worldbank.org)). On top of the
+fee, the payee carries the exchange-rate risk. Corridor lets the payee set a floor, and pays out
+only above it.
 
 ## It works
 
@@ -164,6 +191,11 @@ Not real, or not proven:
   Foundation's development anchor, which takes its own USDC rather than Circle's, so the app lists
   it with that reason. A real anchor's withdrawal form is for the payee to fill in, and the
   automatic payout does not do that yet.
+- **No mainnet anchor is chosen yet.** `npm run mainnet-anchors -w cli -- <domain>` reads what
+  an anchor publishes and says what Corridor still needs from it. The four we could reach on
+  2026-12-25 (ngnc.online, mykobo.co, clpx.finance, api.anclap.com) issue their own coins instead
+  of taking Circle's USDC. None offers sign-in for contract accounts (SEP-45), which the payee's
+  smart account needs in order to withdraw.
 - **x402 payments pass through Corridor.** The agent's USDC lands in the service's intake
   account, which pays the request a few seconds later. The receipt names that account as the
   payer. The router needs the payer's signature on its own call, and x402 signs a plain transfer.

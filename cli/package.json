@@ -23,7 +23,8 @@
     "fund": "node src/fund.ts",
     "agent": "node src/agent.ts",
     "relay": "node src/relay.ts",
-    "cashout": "node src/cashout.ts"
+    "cashout": "node src/cashout.ts",
+    "mainnet-anchors": "node src/mainnet-anchors.ts"
   },
   "dependencies": {
     "@corridor/sdk": "*",

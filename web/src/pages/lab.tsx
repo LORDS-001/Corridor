@@ -23,7 +23,7 @@ export default function Lab() {
         <p className="lede">
           {attacks.length} ways to cheat a payment, tried against the live contracts. A normal
           wallet refuses to send these, so the lab signs and submits them anyway. Each one failed on
-          the ledger, for the reason shown.
+          the ledger, or was held at the floor, for the reason shown.
         </p>
       </div>
       <ScrollTable label="Attacks">

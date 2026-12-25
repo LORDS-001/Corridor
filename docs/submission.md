@@ -1,0 +1,86 @@
+# DoraHacks submission
+
+Text to paste into the BUIDL form. Lines in [brackets] are for you to fill in before submitting.
+
+## Name
+
+Corridor
+
+## Tagline
+
+Get paid from anywhere. Land the exact amount.
+
+## Links
+
+- App: https://corridor-production-c111f86c.up.railway.app (choose "Try it with a test wallet")
+- Code: https://github.com/LORDS-001/Corridor
+- Demo video: [YouTube link]
+- Contracts and transactions: `deployments.json` in the repository, checked by `npm run verify`
+
+## Description
+
+Freelancers and small exporters who are paid from abroad find out what they received only after
+it arrives. Fees and exchange rates come off along the way, and the client often holds dollars on
+another blockchain. Sending $200 to Sub-Saharan Africa costs 8.46% on average (World Bank,
+Q3 2025).
+
+Corridor turns this around. The payee names the amount that must land, in their own currency, and
+a floor. Corridor quotes it through a Stellar anchor and puts the request on the ledger. The payer
+opens a link and pays in USDC on Stellar, Base, Ethereum or Arc, or in another dollar coin. One
+Soroban transaction checks the payment, swaps if needed, delivers exactly the amount and returns
+the change. Corridor then cashes it out through the anchor, but only above the payee's floor.
+
+[What payees told us: number of interviews, the pattern, one quote.]
+
+## How it uses Stellar
+
+- **Soroban contracts:** a router, a price guard, an exchange adapter, a cash-out policy, and a
+  smart account with passkey signers.
+- **Anchors:** SEP-10 and SEP-45 for sign-in, SEP-38 for firm quotes, SEP-24 for the withdrawal.
+  The service reads each anchor's `stellar.toml`, ranks the quotes it can use, and explains why it
+  can't use the rest.
+- **Oracles:** a coin other than USDC is accepted only if Reflector and RedStone both put it
+  within 1% of a dollar, and the Soroswap swap matches their price.
+- **Circle CCTP:** USDC burned on Base, Ethereum or Arc can be claimed only by the router. The
+  router either settles the request or refunds the payer.
+- **Passkeys:** a payee can own their account with a fingerprint or face, and Corridor pays the
+  fees. Corridor's payout key can send one paid request's USDC to the anchor that request names,
+  once.
+- **AI agents:** an x402 endpoint for every request, and an MCP server with five tools.
+
+## What to check
+
+- `npm ci && npm run verify` reads public ledgers only, with no keys. It checks that the contracts
+  run the published code and that every payment and attack happened as described.
+- The attack lab (`/lab` in the app) lists 16 ways to cheat, each submitted for real.
+- Every cross-chain path ran live: from Base, Arc and Ethereum, both settled and refunded in
+  transit.
+
+## What is not real yet
+
+Testnet only, no audit. The bank payout is the Stellar Development Foundation's test anchor, which
+moves no money and pays out only USD, so the demo lands USD. The rate floor is checked by Corridor's
+service. If the service misbehaved, the on-chain policy still limits the money to the payee's
+chosen anchor.
+
+## Next
+
+[Name the first corridor, for example "US to Nigeria", and the mainnet anchor, after checking that
+its SEP-24 `/info` lists Circle USDC for withdrawal.] Then an audit, a mainnet deployment, and the
+first payees from the interviews.
+
+## Video
+
+`npm run video -w web` records a captioned walk-through of the public app, about three minutes
+long, with a real payment. The file lands under `web/test-results/`. Watch it, add your voice if
+you like, and upload it to YouTube. Its order:
+
+1. The problem, and the World Bank figure
+2. The payee makes an account with a test wallet, asks for 5 USD with a floor, and sees the anchor
+   comparison
+3. The request page: the link, the QR code, x402 for agents
+4. The payer opens the link in a fresh browser and pays
+5. The receipt, then the cash-out through the anchor
+6. A receipt for a payment from Base, through CCTP
+7. The attack lab
+8. `npm run verify`, run during the recording, and the result

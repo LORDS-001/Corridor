@@ -10,7 +10,8 @@
     "check": "tsc",
     "size": "node size.ts",
     "test": "node --test test/*.test.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "video": "playwright test -c video.config.ts"
   },
   "dependencies": {
     "@corridor/sdk": "*",
