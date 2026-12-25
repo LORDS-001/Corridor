@@ -238,6 +238,48 @@ claude mcp add corridor -- node /path/to/Corridor/mcp/src/main.ts
 It uses the public service and a throwaway testnet key that it keeps in `.corridor/`, and buys
 the test USDC it needs with test XLM. Set `CORRIDOR_SECRET_KEY` to use your own testnet key.
 
+## In Telegram
+
+The bot does in a chat what the app does on Stellar. Each chat gets its own testnet wallet.
+
+- **Get paid.** `/request 5` makes a request on the ledger and sends its link with a QR code.
+  `/quote` compares the anchors first. `/requests`, `/wallet` and `/withdraw` follow the money.
+- **Pay.** Paste a link, or `/pay <link>`, and choose USDC, tPYUSD or tUSDX. If the wallet is
+  short, the bot adds test money first. Base, Ethereum and Arc open in the browser.
+- **Hear what happens.** The payee is told when a request is paid, when the money lands, when a
+  payout is held at the floor (with a button to try again) and when a link closes unpaid.
+- **Prices every day.** `/prices` shows what the price guard accepts now, read from its two
+  oracles, the anchor's quote, and reference rates for naira, shillings, cedis, rand and more.
+  `/daily 8` sends them at 08:00 UTC.
+- **Check it.** `/verify <link>` runs the same checks as `npm run verify -- --id`, from the
+  public ledger. `/lab` lists the attack lab.
+
+`npm run try -w telegram` runs a payee and a payer through it in the terminal, with real testnet
+payments and no bot token. A run on 2026-12-26:
+
+```text
+>> payee: /request 5
+Request 1661eb…db97: 🟣 Open
+5.00 USD to land, never less than 4.95 USD.
+The payer sends 6.25 USDC, from Stellar, Base, Ethereum or Arc.
+
+>> payer presses [Pay 6.25 USDC]
+✅ Paid: request 1661eb…db97.
+
+── to payee
+Request 1661eb…db97: ✅ Cashed out
+5.00 USD landed.
+🏦 Landed. The test anchor reports paying 5.63 USD.
+
+>> payee: /verify 1661eb…db97
+Request 1661eb…db97: 4 passed, 0 failed
+```
+
+To run it in Telegram, make a bot with [@BotFather](https://t.me/BotFather) and start it with its
+token: `TELEGRAM_BOT_TOKEN=... npm run telegram`. The container runs it beside the service when
+that variable is set. The bot keeps each chat's testnet key in `.corridor/telegram.json`, so it
+holds the test money it moves: fine on testnet, and not how a mainnet version would work.
+
 ## What is real, and what is not
 
 Real, on public testnets: the contracts, USDC, Circle's CCTP and its attestations, the Soroswap
@@ -348,6 +390,7 @@ a little testnet ETH in the demo wallet.
 | [sdk/](sdk) | TypeScript client for browsers and Node |
 | [service/](service) | Quotes, payouts, the cross-chain relayer and the x402 endpoint |
 | [mcp/](mcp) | MCP server for AI agents |
+| [telegram/](telegram) | Telegram bot |
 | [web/](web) | The app |
 | [cli/](cli) | Deploy, demo, attack lab and verify |
 | [fuzz/](fuzz) | Fuzz target for cross-chain messages |

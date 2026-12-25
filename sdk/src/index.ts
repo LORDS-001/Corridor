@@ -559,6 +559,20 @@ export class Corridor {
     return noTrustline ? undefined : tx.result;
   }
 
+  /**
+   * The price of a coin in US dollars, with 8 decimals, as the price guard's oracles agree on
+   * it now. Throws `Refused` (such as StaleOracle or QuorumFailed) when they do not.
+   */
+  async price(coin: string): Promise<bigint> {
+    const id = this.deployment.contracts.priceGuard.id;
+    const client = await this.#client(id);
+    const tx = await contract.Client.invoke<bigint>(client, "price", { asset: coin });
+    if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) {
+      return refused(this.#clients.get(id))(new Error(tx.simulation.error));
+    }
+    return tx.result;
+  }
+
   /** A swap straight on the exchange. The app uses it to hand out test coins. */
   swap = (source: string, from: string, to: string, amountIn: bigint) =>
     this.#build(this.deployment.external.soroswapRouter, source, "swap_exact_tokens_for_tokens", {

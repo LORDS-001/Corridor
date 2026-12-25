@@ -25,6 +25,8 @@ Corridor is a payment app on Stellar testnet. Rust contracts, TypeScript everywh
 | `npm run deploy`                  | Deploys your own copy, rewrites `deployments.json` | Network, built contracts |
 | `npm run agent`                   | Pays a request with x402, records it               | Network, `npm start`   |
 | `node mcp/src/main.ts`            | The MCP server, over stdio                         | Network                  |
+| `npm run telegram`                | The Telegram bot                                   | Network, a bot token     |
+| `npm run try -w telegram`         | The bot's commands in the terminal, paid for real  | Network                  |
 | `npm run demo` / `npm run attack` | Live scenarios, rewrite `deployments.json`         | Your own deployment      |
 
 ## Rules

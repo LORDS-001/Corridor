@@ -33,6 +33,12 @@ export interface Known {
   progress?: Progress;
 }
 
+/**
+ * A request made straight on the router, as the demo and the attack lab do, without a quote
+ * from Corridor's service. The service pays out only what it quoted, so its USDC stays put.
+ */
+export const unquoted = (request: PaymentRequest) => /^0{64}$/.test(request.quoteHash);
+
 export function legs({ request, receipt, events, progress }: Known, coin?: string): Leg[] {
   const event = (name: RequestEvent["name"]) => events.find((e) => e.name === name);
   const { status } = request;
@@ -101,6 +107,13 @@ export function legs({ request, receipt, events, progress }: Known, coin?: strin
       hash: event("held")?.hash,
       chain: "stellar",
       at: event("held")?.at,
+    });
+  } else if (status === "Paid" && !payout && unquoted(request)) {
+    route.push({
+      key: "payout",
+      title: "No automatic payout",
+      detail: "Made without a Corridor quote, so the USDC stays with the payee",
+      state: "stopped",
     });
   } else {
     const done = status === "CashedOut";

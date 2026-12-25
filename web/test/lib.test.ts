@@ -92,6 +92,16 @@ test("a refunded burn is not shown as this request's payment", () => {
   ]);
 });
 
+test("a request made without a quote says it has no automatic payout", () => {
+  const raw = { ...request("Paid"), quoteHash: "0".repeat(64) };
+  assert.deepEqual(states({ request: raw }), ["paid:done", "payout:stopped"]);
+  assert.equal(legs({ request: raw, events: [] }).at(-1)?.title, "No automatic payout");
+  assert.deepEqual(states({ request: { ...raw, status: "CashedOut" } }), [
+    "paid:done",
+    "payout:done",
+  ]);
+});
+
 test("a held or delayed payout stops, and a retry starts it again", () => {
   const held = request("Held");
   assert.deepEqual(states({ request: held }), ["paid:done", "payout:stopped"]);

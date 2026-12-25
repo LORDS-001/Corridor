@@ -7,6 +7,8 @@
 !cli
 !service
 !mcp/package.json
+!telegram
+!scripts/container.mjs
 !web
 **/node_modules
 **/dist

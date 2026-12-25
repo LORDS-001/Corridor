@@ -15,6 +15,7 @@ with. For setup, see the [README](README.md).
 | [Verifiers](contracts/webauthn_verifier)            | On-chain  | Check passkey and ed25519 signatures                | Nothing                       |
 | [Service](service)                                 | Off-chain | Anchor quotes, payouts, relays Circle's messages, pays fees for passkeys, takes x402 payments | The cash-out key, x402 USDC for seconds, XLM for fees |
 | [MCP server](mcp)                                  | Agent's machine | Corridor's tools for AI agents                 | The agent's testnet key       |
+| [Telegram bot](telegram)                           | Beside the service | The app in a chat: requests, payments, notifications, daily prices | Each chat's testnet key, and the test money it moves |
 | [SDK](sdk) and [app](web)                          | Browser   | Build transactions, read the ledger                 | Nothing                       |
 
 ## A payment, step by step

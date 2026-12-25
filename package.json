@@ -10,6 +10,7 @@
     "cli",
     "service",
     "mcp",
+    "telegram",
     "web"
   ],
   "scripts": {
@@ -24,7 +25,8 @@
     "attack": "npm run attack -w cli --",
     "verify": "npm run verify -w cli --",
     "agent": "npm run agent -w cli --",
-    "readme": "npm run readme -w cli"
+    "readme": "npm run readme -w cli",
+    "telegram": "node telegram/src/main.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11"

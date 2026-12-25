@@ -1,7 +1,7 @@
 import { Check, Circle, Loader2, Pause } from "lucide-react";
 import { coinName } from "../lib/corridor.ts";
 import { fiat, fiatString } from "../lib/format.ts";
-import { type Known, type LegState, legs } from "../lib/legs.ts";
+import { type Known, type LegState, legs, unquoted } from "../lib/legs.ts";
 import { TxLink, When } from "./ui.tsx";
 
 const STATES: Record<LegState, [word: string, Icon: typeof Check]> = {
@@ -48,19 +48,21 @@ export function SettlementRoute({ known }: { known: Known }) {
           </div>
         </li>
       ))}
-      <li className={`leg end ${landed ? "done" : "pending"}`}>
-        <Node state={landed ? "done" : "pending"} />
-        <div>
-          <div className="title num">
-            {fiat(request.fiatAmount)} {code} {landed ? "landed" : "to land"}
+      {!(request.status === "Paid" && unquoted(request)) && (
+        <li className={`leg end ${landed ? "done" : "pending"}`}>
+          <Node state={landed ? "done" : "pending"} />
+          <div>
+            <div className="title num">
+              {fiat(request.fiatAmount)} {code} {landed ? "landed" : "to land"}
+            </div>
+            <div className="small muted">
+              {landed && reported
+                ? `The test anchor reports paying out ${fiatString(reported)} ${code}`
+                : `At least ${fiat(request.fiatFloor)} ${code}, or the payee keeps the USDC`}
+            </div>
           </div>
-          <div className="small muted">
-            {landed && reported
-              ? `The test anchor reports paying out ${fiatString(reported)} ${code}`
-              : `At least ${fiat(request.fiatFloor)} ${code}, or the payee keeps the USDC`}
-          </div>
-        </div>
-      </li>
+        </li>
+      )}
     </ol>
   );
 }

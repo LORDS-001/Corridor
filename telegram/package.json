@@ -1,0 +1,26 @@
+{
+  "name": "@corridor/telegram",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "tsc",
+    "test": "node --test test/*.test.ts",
+    "start": "node src/main.ts",
+    "try": "node src/try.ts"
+  },
+  "dependencies": {
+    "@corridor/cli": "*",
+    "@corridor/sdk": "*",
+    "@stellar/stellar-sdk": "17.5.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "7.1.2"
+  }
+}

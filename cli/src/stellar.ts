@@ -264,21 +264,25 @@ export const explorer = (hash: string) => `https://stellar.expert/explorer/testn
 
 // ---------- Corridor requests ----------
 
-/** Creates a request for `usdc` (7 decimals) that stays open for `seconds`. */
+/**
+ * Creates a request for `usdc` (7 decimals) that stays open for `seconds`. Without a quote,
+ * it asks one US cent per cent of USDC, and a floor 1% lower.
+ */
 export async function createRequest(
   router: Client,
   payee: Keypair,
   anchor: string,
   usdc: bigint,
   seconds = 3_600,
+  fiat = { amount: usdc / 100_000n, floor: ((usdc / 100_000n) * 99n) / 100n },
 ) {
   const now = Math.floor(Date.now() / 1_000);
   return call<Uint8Array>(router, "create_request", {
     payee: payee.publicKey(),
     input: {
       fiat_code: "USD",
-      fiat_amount: 857n,
-      fiat_floor: 848n,
+      fiat_amount: fiat.amount,
+      fiat_floor: fiat.floor,
       usdc_required: usdc,
       anchor,
       quote_hash: new Uint8Array(32),
