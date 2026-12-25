@@ -70,7 +70,8 @@ function Compared({ offers }: { offers: AnchorOffer[] }) {
                 </span>
               ) : (
                 <span className="badge green">
-                  <CheckCircle size={13} aria-hidden /> {i === 0 && quoted > 1 ? "Best rate" : "Quoted"}
+                  <CheckCircle size={13} aria-hidden />{" "}
+                  {i === 0 && quoted > 1 ? "Best rate" : "Quoted"}
                 </span>
               )}
             </div>
