@@ -55,6 +55,8 @@ Each row is a real testnet transaction.
 | The same payment settled on Stellar | [`83d93f26…`](https://stellar.expert/explorer/testnet/tx/83d93f26505f1a853c70348420697dce561e91d4a6465480fac16328f1bb6721) |
 | USDC burned on Arc | [`0x593d9cde…`](https://explorer.testnet.arc.io/tx/0x593d9cdede8b4ced65252bed2ebbd8154e1eada1b81986633c1c455901ed5fc2) |
 | The same payment settled on Stellar | [`888f028e…`](https://stellar.expert/explorer/testnet/tx/888f028e5654199f5802bf034d81ec0279e1834961609ed93f72f0d979a6b6e2) |
+| USDC burned on Ethereum | [`0xb5edd588…`](https://sepolia.etherscan.io/tx/0xb5edd58847deeab4c8d3c626fb23a984566003eb073eedad0285d57cb5232724) |
+| The same payment settled on Stellar | [`e27cd4c2…`](https://stellar.expert/explorer/testnet/tx/e27cd4c2824e0301149fb46c301b6b7c68ac0016cf839a4a92644c256b32e4a1) |
 | Request closed while money was on its way: payer refunded | [`08e5df75…`](https://stellar.expert/explorer/testnet/tx/08e5df75ebb2050e8df5da68d99741ea3101851c736f8562c9be6320dee4ffdc) |
 | USDC sent to the anchor by the payee's smart account | [`7ffa6316…`](https://stellar.expert/explorer/testnet/tx/7ffa6316268f3783df81cc98a3454a5e4f66b7d25114416c2f988bc21ced8feb) |
 | Payout recorded on the request | [`593c3621…`](https://stellar.expert/explorer/testnet/tx/593c362109cafbaa752137ccebce2607a5e0ee2a1c0149b89a0a06602b50e326) |
@@ -165,7 +167,6 @@ Not real, or not proven:
 - **x402 payments pass through Corridor.** The agent's USDC lands in the service's intake
   account, which pays the request a few seconds later. The receipt names that account as the
   payer. The router needs the payer's signature on its own call, and x402 signs a plain transfer.
-- **Payments from Ethereum Sepolia** use the same code as Base and Arc, but have not been run live.
 - **No audit, no mainnet deployment, no users yet.**
 
 ## Run it
@@ -222,8 +223,8 @@ the image on every push, checks that no key is in it, and pays through it in a b
 domain before anyone signs up: passkeys only work on the domain where they were made.
 
 Every key these create is a throwaway testnet key, kept in `.corridor/`. The demo pays from Arc,
-where USDC is also the gas, and sends itself what it needs. Paying from Base needs a little
-testnet ETH in the demo wallet.
+where USDC is also the gas, and sends itself what it needs. Paying from Base or Ethereum needs
+a little testnet ETH in the demo wallet.
 
 ## Layout
 

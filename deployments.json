@@ -339,6 +339,20 @@
       "request": "9c7b7488f8701156c15b7af9d1d456268e88640d0baca5adb9525cc92cf17036",
       "burn": "0x70604dddedb83d9f089e6ae2602882c22eaf4fc9182184926293848103452496",
       "relay": "f60a570c73ce02c4b012a246be98ad25a8432694df7071807e8593064e754db9"
+    },
+    {
+      "source": "ethereum",
+      "outcome": "settled",
+      "request": "0cb4b444fb0577d0535f2801681f3379cab127a1e81d15dc7f5e802f71ab2580",
+      "burn": "0xb5edd58847deeab4c8d3c626fb23a984566003eb073eedad0285d57cb5232724",
+      "relay": "e27cd4c2824e0301149fb46c301b6b7c68ac0016cf839a4a92644c256b32e4a1"
+    },
+    {
+      "source": "ethereum",
+      "outcome": "refunded",
+      "request": "7e099701484f5212bbd05c772465b6e5a84549eb46d692e99c634049c658b0ef",
+      "burn": "0x1631ba73e1f91815b9f579c694d905cbea76d63aab9a6ae81b68715464b9e238",
+      "relay": "ee1edd762a5244c973b9799d43d07817d289d7930f171ceffeaea004a2150b9b"
     }
   ],
   "cashouts": [
