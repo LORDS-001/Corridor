@@ -3,14 +3,16 @@ import { deployment } from "./deployment.ts";
 
 export { deployment };
 
+// "/" means the address that the app itself came from.
+export const serviceUrl = new URL(
+  import.meta.env.VITE_SERVICE_URL ?? "http://localhost:8787",
+  window.location.origin,
+).href.replace(/\/$/, "");
+
 export const corridor = new Corridor({
   deployment,
   rpcUrl: import.meta.env.VITE_STELLAR_RPC_URL,
-  // "/" means the address that the app itself came from.
-  serviceUrl: new URL(
-    import.meta.env.VITE_SERVICE_URL ?? "http://localhost:8787",
-    window.location.origin,
-  ).href,
+  serviceUrl,
 });
 
 export const EXPLORER = "https://stellar.expert/explorer/testnet";

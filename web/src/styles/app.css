@@ -814,3 +814,27 @@ pre.code {
     border: 0;
   }
 }
+
+/* ---------- disclosures ---------- */
+.compare {
+  margin-top: 12px;
+}
+.compare summary {
+  cursor: pointer;
+  color: var(--cor-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.compare summary:hover {
+  color: var(--cor-text);
+}
+.compare[open] summary {
+  margin-bottom: 10px;
+}
+.offers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}

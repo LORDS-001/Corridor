@@ -2,6 +2,7 @@
 // progress, and starts payouts that the chain itself limits.
 import {
   createServer,
+  type IncomingHttpHeaders,
   type IncomingMessage,
   type Server,
   type ServerResponse,
@@ -19,10 +20,23 @@ export class BadRequest extends Error {
   }
 }
 
+/** An answer other than 200 with JSON, such as x402's 402 with its headers. */
+export class Reply {
+  readonly status: number;
+  readonly body: unknown;
+  readonly headers: Record<string, string>;
+  constructor(status: number, body: unknown, headers: Record<string, string> = {}) {
+    this.status = status;
+    this.body = body;
+    this.headers = headers;
+  }
+}
+
 export interface Call {
   params: string[];
   query: URLSearchParams;
   body: Record<string, unknown>;
+  headers: IncomingHttpHeaders;
 }
 export type Route = [method: string, path: RegExp, handle: (call: Call) => Promise<unknown>];
 
@@ -51,7 +65,7 @@ export interface ServeOptions {
 }
 
 const costOf = (method: string | undefined, path: string) =>
-  method === "POST" ? 10 : path === "/v1/quotes" ? 5 : 1;
+  method === "POST" || path.endsWith("/x402") ? 10 : path === "/v1/quotes" ? 5 : 1;
 
 export function serve(
   routes: Route[],
@@ -61,13 +75,15 @@ export function serve(
   return createServer(async (request, response) => {
     const started = Date.now();
     const url = new URL(request.url ?? "/", "http://localhost");
-    const answer = (status: number, body?: unknown) => {
+    const answer = (status: number, body?: unknown, headers: Record<string, string> = {}) => {
       response.writeHead(status, {
         "content-type": "application/json",
         "cache-control": "no-store",
         // Public data and no cookies, so any site may call it.
         "access-control-allow-origin": "*",
-        "access-control-allow-headers": "content-type",
+        "access-control-allow-headers": "content-type, payment-signature",
+        "access-control-expose-headers": "payment-required, payment-response",
+        ...headers,
       });
       response.end(body === undefined ? undefined : JSON.stringify(body));
       log("http", { method: request.method, path: url.pathname, status, ms: Date.now() - started });
@@ -91,7 +107,14 @@ export function serve(
       }
       const body = request.method === "POST" ? await readBody(request) : {};
       const params = route[1].exec(pathname)!.slice(1);
-      answer(200, await route[2]({ params, query: url.searchParams, body }));
+      const result = await route[2]({
+        params,
+        query: url.searchParams,
+        body,
+        headers: request.headers,
+      });
+      if (result instanceof Reply) answer(result.status, result.body, result.headers);
+      else answer(200, result);
     } catch (e) {
       const known = e instanceof BadRequest;
       if (!known) log("error", { path: url.pathname, error: String(e) });

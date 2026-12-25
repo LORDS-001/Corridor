@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { after, test } from "node:test";
-import { BadRequest, serve } from "../src/http.ts";
+import { BadRequest, Reply, serve } from "../src/http.ts";
 
 const server = serve(
   [
@@ -13,6 +13,16 @@ const server = serve(
     ["POST", /^\/items\/(\w+)$/, async ({ body }) => body],
     ["GET", /^\/refuse$/, async () => Promise.reject(new BadRequest("Too small", 409))],
     ["GET", /^\/crash$/, async () => Promise.reject(new Error("secret detail"))],
+    [
+      "GET",
+      /^\/pay$/,
+      async ({ headers }) =>
+        new Reply(
+          402,
+          { got: headers["payment-signature"] ?? null },
+          { "payment-required": "abc" },
+        ),
+    ],
   ],
   () => {},
 ).listen(0);
@@ -53,4 +63,11 @@ test("expected errors explain themselves, and crashes do not leak", async () => 
   const crash = await get("/crash");
   assert.equal(crash.status, 502);
   assert.doesNotMatch(JSON.stringify(crash.body), /secret/);
+});
+
+test("a route can answer with its own status and headers, and read the caller's", async () => {
+  const { status, body, response } = await get("/pay", { headers: { "payment-signature": "sig" } });
+  assert.deepEqual([status, body], [402, { got: "sig" }]);
+  assert.equal(response.headers.get("payment-required"), "abc");
+  assert.match(response.headers.get("access-control-expose-headers") ?? "", /payment-required/);
 });

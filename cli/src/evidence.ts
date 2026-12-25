@@ -228,6 +228,50 @@ function crossChainChecks(d: Deployment, corridor: Corridor): Check[] {
   });
 }
 
+function x402Checks(d: Deployment, corridor: Corridor): Check[] {
+  if (!d.x402) return [];
+  const { request, payer, intake, created, transfer, payment } = d.x402;
+  const group = "Paid by an agent with x402";
+  return [
+    {
+      group,
+      name: "request created",
+      run: () => emitted(created, corridor.router, "created", request),
+    },
+    {
+      group,
+      name: "the agent's USDC transfer",
+      run: async () => {
+        const events = eventsOf(await succeeded(transfer));
+        if (!events) return "succeeded, events no longer kept";
+        const moved = events.find(
+          (e) =>
+            e.contract === d.external.usdc &&
+            e.name === "transfer" &&
+            e.topics[0] === payer &&
+            e.topics[1] === intake,
+        );
+        must(moved, "no USDC went from the agent to the intake account");
+        return `${Number(amountOf(moved.data)) / 1e7} USDC to ${short(intake)}`;
+      },
+    },
+    {
+      group,
+      name: "paid through the router",
+      run: () => emitted(payment, corridor.router, "paid", request),
+    },
+    {
+      group,
+      name: "receipt",
+      run: async () => {
+        const receipt = await corridor.receipt(request);
+        must(receipt?.payer === intake, "the receipt names another payer");
+        return `paid by the intake account, ${Number(receipt.usdcOut) / 1e7} USDC`;
+      },
+    },
+  ];
+}
+
 function payoutChecks(d: Deployment, corridor: Corridor): Check[] {
   const { router } = d.contracts;
   return (d.cashouts ?? []).flatMap((c) => {
@@ -343,6 +387,7 @@ export const recordChecks = (d: Deployment, corridor: Corridor): Check[] => [
   ...attackChecks(d),
   ...crossChainChecks(d, corridor),
   ...payoutChecks(d, corridor),
+  ...x402Checks(d, corridor),
   ...resourceChecks(d),
 ];
 

@@ -1,5 +1,6 @@
-import { type Quote, toHex } from "@corridor/sdk";
+import { type AnchorOffer, type Quote, toHex } from "@corridor/sdk";
 import { scValToNative } from "@stellar/stellar-sdk";
+import { Ban, CheckCircle } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { ConnectWallet, useTitle } from "../components/layout.tsx";
@@ -51,6 +52,38 @@ function Setup({ address, onDone }: { address: string; onDone(): void }) {
   );
 }
 
+/** Every anchor the service asked, best first, and why the others cannot be used. */
+function Compared({ offers }: { offers: AnchorOffer[] }) {
+  return (
+    <details className="compare">
+      <summary>Compared {offers.length} anchors</summary>
+      <ul className="offers">
+        {offers.map((offer, i) => (
+          <li key={offer.anchor} className="stack tight">
+            <div className="row between">
+              <span className="mono small">{offer.anchor}</span>
+              {offer.unavailable ? (
+                <span className="badge">
+                  <Ban size={13} aria-hidden /> Not usable
+                </span>
+              ) : (
+                <span className="badge green">
+                  <CheckCircle size={13} aria-hidden /> {i === 0 ? "Best rate" : "Quoted"}
+                </span>
+              )}
+            </div>
+            <p className="hint">
+              {offer.unavailable
+                ? `Corridor can't use it: ${offer.unavailable}.`
+                : `The payer sends ${units(offer.usdc ?? "0")} USDC. Fee ${Number(offer.fee).toFixed(2)} USDC.`}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function QuoteCard({ quote }: { quote: Quote }) {
   const now = useNow();
   return (
@@ -81,6 +114,7 @@ function QuoteCard({ quote }: { quote: Quote }) {
           <dd className="num">{timeLeft(new Date(quote.expiresAt), now)}</dd>
         </div>
       </dl>
+      {quote.compared && quote.compared.length > 1 && <Compared offers={quote.compared} />}
     </div>
   );
 }

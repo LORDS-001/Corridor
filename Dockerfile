@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 COPY sdk/package.json sdk/
 COPY cli/package.json cli/
 COPY service/package.json service/
+COPY mcp/package.json mcp/
 COPY web/package.json web/
 
 FROM packages AS web

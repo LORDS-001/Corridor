@@ -6,6 +6,7 @@
 !sdk
 !cli
 !service
+!mcp/package.json
 !web
 **/node_modules
 **/dist

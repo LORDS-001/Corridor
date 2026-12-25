@@ -9,6 +9,7 @@
     "sdk",
     "cli",
     "service",
+    "mcp",
     "web"
   ],
   "scripts": {
@@ -22,6 +23,7 @@
     "demo": "npm run demo -w cli --",
     "attack": "npm run attack -w cli --",
     "verify": "npm run verify -w cli --",
+    "agent": "npm run agent -w cli --",
     "readme": "npm run readme -w cli"
   },
   "devDependencies": {

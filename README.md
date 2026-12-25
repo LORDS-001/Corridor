@@ -61,6 +61,8 @@ Each row is a real testnet transaction.
 | Rate fell below the floor: held, the payee keeps the USDC | [`d481b03e…`](https://stellar.expert/explorer/testnet/tx/d481b03e89c4b97233b6d84457b8c742554da0729462dca2d05b7f2fd4302bf9) |
 | Request made with a passkey: no wallet, no XLM | [`247e8783…`](https://stellar.expert/explorer/testnet/tx/247e8783a5d5f7f679e3f402de20628249eba3751404ad46e1e5cfd2fcd875bb) |
 | Its payout to the anchor | [`7904cf9a…`](https://stellar.expert/explorer/testnet/tx/7904cf9a73a00729a939eaac37d8531ea1a621318e5c49192761b9d6ae33d586) |
+| An AI agent's USDC, sent with x402 | [`371449ee…`](https://stellar.expert/explorer/testnet/tx/371449ee1e418806071a8879642f60c0a247fd8cf9adb6756a26ec6672234094) |
+| The same payment settled through the router | [`d903b8bb…`](https://stellar.expert/explorer/testnet/tx/d903b8bb95d0c60f6cf662b449a91a1202eb034061ef9caacabccec98d28d28d) |
 <!-- /steps -->
 
 ## Attack lab
@@ -112,8 +114,30 @@ flowchart LR
   the contract checks it, and Corridor pays the network fees.
 - **The payout key is on a leash.** The payee owns the account. Corridor's key can send
   one paid request's USDC to the anchor that request names, once, before the deadline.
+- **Anchors are compared.** The service reads what each anchor publishes (its `stellar.toml` and
+  SEP-38 info), ranks the quotes it can use by what lands per USDC, and says why it cannot use the
+  rest. The app shows the comparison under the quote.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) has the details and the trust assumptions.
+
+## For AI agents
+
+An agent can ask to be paid, and pay, without a browser or a wallet app.
+
+- **x402.** `GET /v1/requests/<id>/x402` answers `402 Payment Required` with what to pay. Any
+  x402 client for Stellar signs a USDC transfer and calls again. The service settles it and pays the
+  request through the router, which checks it like any other payment. If someone paid first, the
+  USDC goes back. `npm run agent` does this live and records it above.
+- **An MCP server.** [mcp/](mcp) gives an agent five tools: `get_quote`, `create_request`,
+  `get_status`, `get_receipt` and `pay_request`, which pays through x402 and refuses anything
+  above the agent's cap.
+
+```bash
+claude mcp add corridor -- node /path/to/Corridor/mcp/src/main.ts
+```
+
+It uses the public service and a throwaway testnet key that it keeps in `.corridor/`, and buys
+the test USDC it needs with test XLM. Set `CORRIDOR_SECRET_KEY` to use your own testnet key.
 
 ## What is real, and what is not
 
@@ -134,6 +158,13 @@ Not real, or not proven:
   service misbehaved, the policy still limits the money to the payee's chosen anchor.
 - **The held demo is staged.** The test rate is fixed, so that request's floor is set one cent
   above it.
+- **On testnet, one anchor can quote.** The comparison also asks the Stellar Development
+  Foundation's development anchor, which takes its own USDC rather than Circle's, so the app lists
+  it with that reason. A real anchor's withdrawal form is for the payee to fill in, and the
+  automatic payout does not do that yet.
+- **x402 payments pass through Corridor.** The agent's USDC lands in the service's intake
+  account, which pays the request a few seconds later. The receipt names that account as the
+  payer. The router needs the payer's signature on its own call, and x402 signs a plain transfer.
 - **Payments from Ethereum Sepolia** use the same code as Base and Arc, but have not been run live.
 - **No audit, no mainnet deployment, no users yet.**
 
@@ -149,6 +180,7 @@ npm start               # the quote service and the app, at http://localhost:517
 npm run verify          # check the record above, no keys needed
 npm test                # JavaScript tests
 npm run e2e -w web      # a real payment in a browser, and accessibility checks
+npm run agent           # an agent pays a request with x402, through `npm start`'s service
 bash scripts/check.sh   # contract format, tests, lints and build
 ```
 
@@ -199,7 +231,8 @@ testnet ETH in the demo wallet.
 | --- | --- |
 | [contracts/](contracts) | Router, price guard, exchange adapter, cash-out policy, smart account, signature verifiers |
 | [sdk/](sdk) | TypeScript client for browsers and Node |
-| [service/](service) | Quotes, payouts and the cross-chain relayer |
+| [service/](service) | Quotes, payouts, the cross-chain relayer and the x402 endpoint |
+| [mcp/](mcp) | MCP server for AI agents |
 | [web/](web) | The app |
 | [cli/](cli) | Deploy, demo, attack lab and verify |
 | [fuzz/](fuzz) | Fuzz target for cross-chain messages |

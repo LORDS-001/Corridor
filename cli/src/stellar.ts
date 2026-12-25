@@ -231,6 +231,15 @@ export interface Deployment {
   transactions: { step: string; hash: string }[];
   /** Payments that arrived from other chains. `burn` is on `source`. */
   cctp?: { source: string; outcome: string; request: string; burn: string; relay: string }[];
+  /** A request an agent paid with x402, through the service's intake account. */
+  x402?: {
+    request: string;
+    payer: string;
+    intake: string;
+    created: string;
+    transfer: string;
+    payment: string;
+  };
   /** Anchor payouts of the demo payee's smart account. */
   cashouts?: ({ outcome: string; request: string } & Record<string, string>)[];
   /** A16 is held rather than refused, so it has no error code. */

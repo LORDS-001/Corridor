@@ -21,12 +21,16 @@
     "crosschain": "node src/crosschain.ts",
     "payout": "node src/payout.ts",
     "fund": "node src/fund.ts",
+    "agent": "node src/agent.ts",
     "relay": "node src/relay.ts",
     "cashout": "node src/cashout.ts"
   },
   "dependencies": {
     "@corridor/sdk": "*",
     "@stellar/stellar-sdk": "17.5.0",
+    "@x402/core": "2.35.0",
+    "@x402/fetch": "2.35.0",
+    "@x402/stellar": "2.35.0",
     "viem": "2.58.14"
   },
   "devDependencies": {

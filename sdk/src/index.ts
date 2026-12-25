@@ -113,6 +113,18 @@ export interface PaymentOption {
 
 // ---------- service types ----------
 
+/** One anchor's answer when the service compares anchors. */
+export interface AnchorOffer {
+  /** The anchor's home domain. */
+  anchor: string;
+  /** What the payer must send for this anchor to land the amount, USDC with 7 decimals. */
+  usdc?: string;
+  /** The anchor's fee, in USDC. */
+  fee?: string;
+  /** Why Corridor cannot use this anchor, when it cannot. */
+  unavailable?: string;
+}
+
 export interface Quote {
   id: string;
   hash: string;
@@ -127,6 +139,8 @@ export interface Quote {
   /** Fiat per USDC after the fee. */
   rate: number;
   expiresAt: string;
+  /** Every anchor asked, the one that lands most per USDC first. This quote is the first. */
+  compared?: AnchorOffer[];
 }
 
 /** What only the service knows: the other chain's transaction and the payout. */

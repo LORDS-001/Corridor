@@ -13,13 +13,15 @@ with. For setup, see the [README](README.md).
 | [Payee account](contracts/payee_account)           | On-chain  | Smart account that the payee's wallet or passkey owns | The payee's USDC              |
 | [Cash-out policy](contracts/cashout_policy)        | On-chain  | Limits what Corridor's key can do with that account | Used requests                 |
 | [Verifiers](contracts/webauthn_verifier)            | On-chain  | Check passkey and ed25519 signatures                | Nothing                       |
-| [Service](service)                                 | Off-chain | Anchor quotes, payouts, relays Circle's messages, pays fees for passkeys | The cash-out key, and XLM for fees |
+| [Service](service)                                 | Off-chain | Anchor quotes, payouts, relays Circle's messages, pays fees for passkeys, takes x402 payments | The cash-out key, x402 USDC for seconds, XLM for fees |
+| [MCP server](mcp)                                  | Agent's machine | Corridor's tools for AI agents                 | The agent's testnet key       |
 | [SDK](sdk) and [app](web)                          | Browser   | Build transactions, read the ledger                 | Nothing                       |
 
 ## A payment, step by step
 
 1. **Quote.** The service asks the anchor for a firm quote (SEP-38) that lands the exact amount.
-   The answer says how much USDC that takes.
+   The answer says how much USDC that takes. It also reads what the other anchors it knows
+   publish, and reports the ones it cannot use and why.
 2. **Request.** The payee signs `create_request`. Target, floor, USDC amount, anchor, quote hash
    and deadline are now on the ledger and cannot change.
 3. **Payment on Stellar.** The payer signs one `pay` call. The router pulls the coin. If it is not
@@ -28,7 +30,11 @@ with. For setup, see the [README](README.md).
 4. **Or from another chain.** The payer burns USDC through Circle's CCTP. The burn carries the
    request ID and a refund address. Once Circle signs it, anyone can submit the message to
    `settle_cctp`. The service does this within seconds.
-5. **Payout.** The service sees the `paid` event. If the quote has expired it gets a new one and
+5. **Or from an agent.** The agent calls the x402 endpoint and gets `402` with the amount. It
+   signs a USDC transfer to the service's intake account. The service checks that the request is
+   still open and the transfer pays exactly that, submits it, then pays the request from the
+   intake account. If the router refuses because someone paid first, the USDC goes back.
+6. **Payout.** The service sees the `paid` event. If the quote has expired it gets a new one and
    compares it with the floor. If the floor still holds, the payee's account sends the USDC to the
    anchor. If not, the request is marked held and the USDC stays with the payee.
 
@@ -72,6 +78,18 @@ one paid request's USDC to the anchor that request names, up to its amount, once
 deadline; mark that request cashed out or held; and prove control of the account to the anchor.
 A stolen key cannot send the money anywhere else.
 
+**x402 goes through an intake account, briefly.** The router's `pay` needs the payer to sign the
+router call itself, and x402's exact scheme on Stellar signs a token transfer and nothing else.
+Rather than ask agents for a custom signature, the service takes the standard transfer and pays
+the request at once. Each step is saved before the next, so a restart finishes or refunds a
+payment. A refund that may have been sent is left for a person to check, never sent twice. The
+service is its own facilitator, with a fee account that cannot be the intake account.
+
+**Anchors are chosen by what they publish.** An anchor is used only if its `stellar.toml` lists
+Circle's USDC on testnet, it quotes USDC to the payee's currency over SEP-38, it signs in contract
+accounts over SEP-45 with a contract the payout account accepts, and Corridor can complete its
+SEP-24 withdrawal for the payee. The usable ones are ranked by the USDC needed to land the amount.
+
 **A payee needs no wallet.** A passkey can be the only owner of a payout account. The device signs
 each call, [webauthn_verifier](contracts/webauthn_verifier) checks the signature on the ledger, and
 the service pays the network fee. The service submits three calls only (`create_request`, `cancel`,
@@ -83,7 +101,7 @@ The address comes from the passkey's ID, so signing in on another device needs n
 
 | Party              | If it misbehaves                                                                                                                       |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Corridor's service | It can delay payouts, or pay out at a rate below the floor. It cannot redirect or keep money. The payee can withdraw the USDC directly |
+| Corridor's service | It can delay payouts, or pay out at a rate below the floor. It cannot redirect or keep money. The payee can withdraw the USDC directly. An x402 payment is the exception: for the seconds between the agent's transfer and the router call, the service holds it |
 | The anchor         | It receives USDC and owes the local money, as with any off-ramp. Its licence and reputation cover that step, not our contracts         |
 | Oracles            | At least two must be wrong in the same direction for a bad price to pass, and the payer's own minimum still applies                    |
 | Circle             | CCTP's guarantees and Circle's signatures apply to cross-chain payments                                                                |
@@ -101,6 +119,8 @@ ledger shows both numbers, so a broken promise would be visible, but it is not p
 - A passkey works only on the domain where it was made. Finding its account from a new device needs
   the service's public key for fees, so changing that key would need a migration.
 - A passkey account can receive and withdraw, but the checkout does not let it pay.
+- An x402 receipt names the intake account as payer. The service's records, and the transfer on
+  the ledger, name the agent.
 - The service keeps its state in files, so it runs as a single instance. Payouts resume after a
   restart. Each file is replaced in one step, and the service exits if its disk turns read-only,
   so that the host restarts it.

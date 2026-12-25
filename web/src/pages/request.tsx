@@ -13,13 +13,14 @@ import {
   StatusBadge,
   When,
 } from "../components/ui.tsx";
-import { corridor } from "../lib/corridor.ts";
+import { corridor, serviceUrl } from "../lib/corridor.ts";
 import { fiat, short, units } from "../lib/format.ts";
 import { useRequest } from "../lib/hooks.ts";
 import { useWallet } from "../lib/wallet.tsx";
 
 function Share({ id }: { id: string }) {
   const link = `${window.location.origin}/pay/${id}`;
+  const agentLink = `${serviceUrl}/v1/requests/${id}/x402`;
   const [qr, setQr] = useState<string>();
   useEffect(() => {
     void QRCode.toDataURL(link, { width: 360, margin: 2 }).then(setQr);
@@ -41,6 +42,21 @@ function Share({ id }: { id: string }) {
           </Link>
         </div>
       </div>
+      <details className="compare">
+        <summary>For AI agents: pay with x402</summary>
+        <div className="stack tight">
+          <div className="well row between" style={{ flexWrap: "nowrap" }}>
+            <span className="mono small" style={{ overflowWrap: "anywhere" }}>
+              {agentLink}
+            </span>
+            <CopyButton value={agentLink} label="x402 address" />
+          </div>
+          <p className="hint">
+            An agent with testnet USDC on Stellar gets HTTP 402 here, signs the transfer and calls
+            again. Corridor's MCP server does this for agents as the pay_request tool.
+          </p>
+        </div>
+      </details>
     </div>
   );
 }

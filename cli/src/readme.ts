@@ -77,6 +77,12 @@ const tables: Record<string, string> = {
       ["Rate fell below the floor: held, the payee keeps the USDC", tx(cashout("held").held)],
       ["Request made with a passkey: no wallet, no XLM", tx(cashout("passkey").created)],
       ["Its payout to the anchor", tx(cashout("passkey").payout)],
+      ...(d.x402
+        ? [
+            ["An AI agent's USDC, sent with x402", tx(d.x402.transfer)],
+            ["The same payment settled through the router", tx(d.x402.payment)],
+          ]
+        : []),
     ],
   ),
   attacks: table(

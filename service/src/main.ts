@@ -7,6 +7,7 @@ import "./env.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { type Quote as AnchorQuote, firmQuote, HOME, signIn } from "@corridor/cli/anchor.ts";
+import { ANCHORS, anchorDirectory, rank, unsuitable } from "@corridor/cli/anchors.ts";
 import {
   cashOut,
   cents,
@@ -22,21 +23,33 @@ import { isReadOnly } from "@corridor/cli/json-file.ts";
 import { Relayer } from "@corridor/cli/relay.ts";
 import {
   accounts,
+  call,
   connect,
   external,
   hex,
   loadDeployment,
   read,
   rpcUrl,
+  send,
 } from "@corridor/cli/stellar.ts";
-import { Corridor, fromHex, type PaymentRequest, type Progress, type Quote } from "@corridor/sdk";
+import {
+  type AnchorOffer,
+  Corridor,
+  fromHex,
+  type PaymentRequest,
+  type Progress,
+  type Quote,
+} from "@corridor/sdk";
 import { isSource, type SourceName, sources } from "@corridor/sdk/cctp";
-import { StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Asset, type Keypair, Operation, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { createEd25519Signer } from "@x402/stellar";
+import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
 import { files } from "./files.ts";
 import { BadRequest, type Call, type Route, serve } from "./http.ts";
 import { limiter } from "./limit.ts";
 import { Payouts } from "./payouts.ts";
 import { Sponsor } from "./sponsor.ts";
+import { NETWORK, X402, type X402Job } from "./x402.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
 /** The test anchor's limits per withdrawal, in USDC. */
@@ -52,7 +65,9 @@ const {
   relayer: relayerKey,
   cashout: cashoutKey,
   sponsor: sponsorKey,
-} = await accounts("relayer", "cashout", "sponsor");
+  x402Intake: intakeKey,
+  x402Fees: feesKey,
+} = await accounts("relayer", "cashout", "sponsor", "x402Intake", "x402Fees");
 const sponsor = new Sponsor(corridor, sponsorKey, cashoutKey.publicKey());
 
 // ---------- input checks ----------
@@ -85,6 +100,18 @@ async function session(account: string): Promise<string> {
   return token;
 }
 
+const directory = anchorDirectory();
+
+/** Why each other anchor cannot be used. Only the test anchor passes on testnet. */
+const otherAnchors = (fiat: string): Promise<AnchorOffer[]> =>
+  Promise.all(
+    ANCHORS.filter((home) => home !== HOME).map(async (anchor) => {
+      const found = await directory(anchor);
+      const reason = typeof found === "string" ? found : unsuitable(anchor, found, fiat);
+      return { anchor, unavailable: reason ?? "Corridor has no withdrawal flow for it yet" };
+    }),
+  );
+
 async function quote({ query }: Call): Promise<Quote> {
   const account = query.get("account") ?? "";
   const fiat = query.get("fiat") ?? "";
@@ -94,7 +121,10 @@ async function quote({ query }: Call): Promise<Quote> {
   if (!/^[1-9]\d{0,9}$/.test(amount)) throw new BadRequest("`amount` must be in whole cents");
 
   const target = (Number(amount) / 100).toFixed(2);
-  const firm: AnchorQuote = await firmQuote(await session(account), { buy_amount: target }, fiat);
+  const [firm, others]: [AnchorQuote, AnchorOffer[]] = await Promise.all([
+    session(account).then((token) => firmQuote(token, { buy_amount: target }, fiat)),
+    otherAnchors(fiat),
+  ]);
   const usdc = toUnits(firm.sell_amount, 7);
   if (usdc < LIMITS.min * 10_000_000n || usdc > LIMITS.max * 10_000_000n) {
     throw new BadRequest(
@@ -114,6 +144,7 @@ async function quote({ query }: Call): Promise<Quote> {
     fee: firm.fee.total,
     rate: Number(firm.buy_amount) / Number(firm.sell_amount),
     expiresAt: firm.expires_at,
+    compared: rank([{ anchor: HOME, usdc: usdc.toString(), fee: firm.fee.total }, ...others]),
   };
 }
 
@@ -244,6 +275,77 @@ const progress = (id: string): Progress => ({
   cashout: payouts.progress(id),
 });
 
+// ---------- x402 ----------
+
+/** Lets `key` hold USDC. */
+async function trustUsdc(key: Keypair) {
+  const usdc = await connect(external.usdc, key);
+  const held = await read(usdc, "balance", { id: key.publicKey() }).catch(() => undefined);
+  if (held === undefined) {
+    await send(key, Operation.changeTrust({ asset: new Asset("USDC", external.usdcIssuer) }));
+  }
+  return usdc;
+}
+
+const [asIntake, intakeUsdc] = await Promise.all([
+  connect(corridor.router, intakeKey),
+  trustUsdc(intakeKey),
+]);
+// The service is its own facilitator. Its fee account must not be the intake account.
+const facilitator = new ExactStellarScheme([createEd25519Signer(feesKey.secret(), NETWORK)], {
+  rpcConfig: { url: rpcUrl },
+});
+
+/** Why the router would refuse to be paid for `id` now. */
+async function refusal(id: string): Promise<string | undefined> {
+  const request = await corridor.request(id);
+  if (!request) return "there is no such request";
+  if (request.status !== "Open") return `the request is ${request.status}`;
+  if (request.requestExpires.getTime() <= Date.now()) return "the request has expired";
+  if (await read<boolean>(asIntake, "is_paused", {})) return "Corridor is paused";
+  return undefined;
+}
+
+const x402 = new X402({
+  usdc: external.usdc,
+  intake: intakeKey.publicKey(),
+  verify: (payload, wanted) => facilitator.verify(payload, wanted),
+  settle: (payload, wanted) => facilitator.settle(payload, wanted),
+  refusal,
+  paidBy: async (id) => (await corridor.receipt(id))?.payer,
+  pay: async (id) => {
+    const request = await corridor.request(id);
+    if (!request) throw new Error("the request is not on the ledger");
+    const { hash } = await call(asIntake, "pay", {
+      payer: intakeKey.publicKey(),
+      id: fromHex(id),
+      asset: external.usdc,
+      amount_in: request.usdcRequired,
+      min_usdc: request.usdcRequired,
+    });
+    return hash;
+  },
+  refund: async (to, amount) =>
+    (await call(intakeUsdc, "transfer", { from: intakeKey.publicKey(), to, amount })).hash,
+  jobs: store<X402Job>("x402.json"),
+  log,
+});
+
+async function payWithX402(call: Call) {
+  const request = await knownRequest(call);
+  const header = call.headers["payment-signature"];
+  return x402.handle(
+    {
+      id: request.id,
+      status: request.status,
+      usdcRequired: request.usdcRequired,
+      expiresAt: request.requestExpires,
+    },
+    `${process.env.SITE_URL ?? `http://localhost:${PORT}`}/v1/requests/${request.id}/x402`,
+    Array.isArray(header) ? header[0] : header,
+  );
+}
+
 // ---------- health ----------
 
 async function health() {
@@ -274,6 +376,7 @@ const routes: Route[] = [
       router: corridor.router,
       cashoutKey: cashoutKey.publicKey(),
       sponsor: sponsorKey.publicKey(),
+      x402: { network: NETWORK, payTo: intakeKey.publicKey(), facilitator: feesKey.publicKey() },
     }),
   ],
   // For payees who sign with a passkey: the service pays their network fees.
@@ -306,6 +409,7 @@ const routes: Route[] = [
     },
   ],
   ["POST", new RegExp(`${REQUEST}/burn$`), reportBurn],
+  ["GET", new RegExp(`${REQUEST}/x402$`), payWithX402],
 ];
 
 serve(routes, log, {
@@ -316,4 +420,5 @@ serve(routes, log, {
 // In a container nothing else stops us. Records are written in one go, so this is safe.
 process.on("SIGTERM", () => process.exit(0));
 payouts.resume();
+void x402.resume();
 await Promise.all([watchPayments(), relayer.run()]);

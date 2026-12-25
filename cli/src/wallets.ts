@@ -44,6 +44,10 @@ const ROLES = {
   arcPayer: { trusts: ["USDC"] },
   arcRelayer: {},
 
+  /** Pays with x402, as an AI agent would. */
+  agent: { needs: { USDC: 5n } },
+  x402Payee: { trusts: ["USDC"] },
+
   labPayeeA: { trusts: ["USDC"] },
   labPayeeB: { trusts: ["USDC"] },
   labPayeeC: { trusts: ["USDC"] },
@@ -116,4 +120,28 @@ export async function wallets<N extends RoleName>(...names: N[]): Promise<Record
   );
   await Promise.all([...topUps].map(([from, ops]) => ops.length && send(from, ...ops)));
   return Object.fromEntries(names.map((n) => [n, keys[n]])) as Record<N, Keypair>;
+}
+
+/**
+ * Makes sure `key` holds at least `amount` USDC (7 decimals), buying what is
+ * missing with test XLM on the testnet exchange. Needs no other account.
+ */
+export async function haveUsdc(key: Keypair, amount: bigint) {
+  const usdc = await connect(external.usdc, key);
+  const held = await read<bigint>(usdc, "balance", { id: key.publicKey() }).catch(() => undefined);
+  if ((held ?? 0n) >= amount) return;
+  const asset = new Asset("USDC", external.usdcIssuer);
+  const missing = amount - (held ?? 0n);
+  await send(
+    key,
+    ...(held === undefined ? [Operation.changeTrust({ asset })] : []),
+    Operation.pathPaymentStrictReceive({
+      sendAsset: Asset.native(),
+      sendMax: "3000",
+      destination: key.publicKey(),
+      destAsset: asset,
+      // Whole USDC, rounded up, plus one for the next payment.
+      destAmount: (missing / ONE + 2n).toString(),
+    }),
+  );
 }
