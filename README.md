@@ -32,7 +32,9 @@ use.
 **Try it:** [corridor-production-c111f86c.up.railway.app](https://corridor-production-c111f86c.up.railway.app). Choose **Try it with a test
 wallet**: there is nothing to install or fund.
 
-<img src="docs/receipt.png" alt="A Corridor receipt: 5.00 USD landed, paid from Base, with a transaction hash for each step" width="380">
+<p align="center"><img src="docs/images/landing.png" alt="Corridor's landing page: Get paid from anywhere. Land the exact amount. Beside it, a real testnet payment of 8.57 USD, paid on Stellar and paid out by the anchor"></p>
+
+<p align="center"><sub>The public app. Every image in this README is a screenshot of the live testnet app or the real output of a command, taken on 2026-12-25 by <code>npm run screens -w web</code>, which anyone can run again.</sub></p>
 
 ## Check it in 30 seconds
 
@@ -44,6 +46,10 @@ npm ci && npm run verify
 This reads public ledgers only. It needs no keys and never asks a Corridor server. It checks that
 every contract runs the recorded code, that every payment did what this page says, and that every
 attack failed for the stated reason.
+
+<p align="center"><img src="docs/images/verify.png" alt="npm run verify: every contract runs the recorded code, the Base and Ethereum payments arrived on Stellar, one payout landed and one was held. 107 passed, 0 failed"></p>
+
+<p align="center"><sub>Part of one run. The full run passes 107 checks; the attack section is shown under Attack lab.</sub></p>
 
 <!-- key: written by npm run readme -->
 | What | Where |
@@ -69,9 +75,28 @@ in the third quarter of 2025, against 6.36% worldwide and a UN target of 3%
 fee, the payee carries the exchange-rate risk. Corridor lets the payee set a floor, and pays out
 only above it.
 
+<p align="center"><img src="docs/images/new-request.png" alt="New payment request: land 5.00 USD, never less than 4.95. The payer sends 6.25 USDC. Two anchors compared: testanchor.stellar.org quoted, anchor-sep-server-dev.stellar.org not usable" width="640"></p>
+
+<p align="center"><sub>The payee names what must land and a floor. Corridor quotes what the payer sends, and shows which anchors it compared.</sub></p>
+
 ## It works
 
-Each row is a real testnet transaction.
+A payer opens the link, picks a coin and a chain, and pays. This payment was made by the screenshot
+script on 2026-12-25: [open its receipt](https://corridor-production-c111f86c.up.railway.app/r/6d39bf229daa4bb6f3eb8cd15697435751e96acaa846a03e40be0476ebed892f), or check it from the ledger with
+`npm run verify -- --id 6d39bf22…` (the full ID is on the receipt).
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/pay.png" alt="The payer's page: 5.00 USD to land. Pay with USDC on Stellar, tPYUSD, tUSDX, or USDC on Base, Ethereum or Arc, each with its cost"></td>
+<td width="50%"><img src="docs/images/receipt.png" alt="The receipt: cashed out, 5.00 USD landed, 6.25 USDC sent and received, paid on Stellar and paid out by the anchor, each with a transaction hash"></td>
+</tr>
+<tr>
+<td align="center"><sub>One link, six ways to pay. Each shows what it costs.</sub></td>
+<td align="center"><sub>The receipt links each step to the ledger.</sub></td>
+</tr>
+</table>
+
+Each row below is a real testnet transaction.
 
 <!-- steps: written by npm run readme -->
 | Step | Transaction |
@@ -94,10 +119,29 @@ Each row is a real testnet transaction.
 | The same payment settled through the router | [`13a4e9e9…`](https://stellar.expert/explorer/testnet/tx/13a4e9e9826e8413f20c4949c99583cc6a596e67373c70d8c0b928f2184fa555) |
 <!-- /steps -->
 
+The payment from Base in the table, in the app and on [stellar.expert](https://stellar.expert),
+an explorer that Corridor does not run:
+
+<table>
+<tr>
+<td width="40%"><img src="docs/images/receipt-base.png" alt="Receipt steps: 1.000001 USDC sent from Base, burned for transfer, confirmed by Circle, paid on Stellar into the payee's account, 0.000001 USDC returned to the payer"></td>
+<td width="60%"><img src="docs/images/explorer-settled.png" alt="stellar.expert: transaction 83d93f26, status Successful, ledger 6366110, invoked the router's settle_cctp"></td>
+</tr>
+<tr>
+<td align="center"><sub>Burned on Base, confirmed by Circle, paid on Stellar.</sub></td>
+<td align="center"><sub><a href="https://stellar.expert/explorer/testnet/tx/83d93f26505f1a853c70348420697dce561e91d4a6465480fac16328f1bb6721">83d93f26…</a>: Successful, the router's <code>settle_cctp</code>.</sub></td>
+</tr>
+</table>
+
 ## Attack lab
 
 `npm run attack` tries each way to cheat below. A wallet would refuse to send these, because they
-fail in simulation, so the lab signs and submits them anyway. Each one failed on the ledger.
+fail in simulation, so the lab signs and submits them anyway. Fifteen failed on the ledger. The
+last one was held at the floor, so no payout went out.
+
+<p align="center"><img src="docs/images/lab.png" alt="The attack lab page: 16 attempts, A1 to A15 blocked with their contract errors, A16 held at the floor, each with its transaction" width="800"></p>
+
+<p align="center"><sub>The same record in the app, at <a href="https://corridor-production-c111f86c.up.railway.app/lab">/lab</a>.</sub></p>
 
 <!-- attacks: written by npm run readme -->
 | # | Attempt | Stopped by | Result | Transaction |
@@ -119,6 +163,17 @@ fail in simulation, so the lab signs and submits them anyway. Each one failed on
 | A15 | Cash out more than the request paid | Cash-out policy | OverLimit #202 | [`7e24c155…`](https://stellar.expert/explorer/testnet/tx/7e24c155ad1ff89338f1a38f03f220a1003a119be8c051c7d09c880d64770842) |
 | A16 | Cash out after the rate fell below the floor | Rate floor | Held, no payout | [`7679a7fe…`](https://stellar.expert/explorer/testnet/tx/7679a7febfad2f8e5c54ac5a1464dc6a3c51feaf2b5b3abd56238f747bc91c02) |
 <!-- /attacks -->
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/explorer-refused.png" alt="stellar.expert: transaction b6cd77ce, status Failed, a call to the router's pay with tPYUSD"></td>
+<td width="50%"><img src="docs/images/verify-attacks.png" alt="npm run verify, attack section: A1 to A15 refused with the stated error, A16 held, no payout"></td>
+</tr>
+<tr>
+<td align="center"><sub>A1 on stellar.expert: the payment with a depegged coin, Failed.</sub></td>
+<td align="center"><sub><code>npm run verify</code> checks each attack failed for its stated reason.</sub></td>
+</tr>
+</table>
 
 ## How it works
 
@@ -147,6 +202,17 @@ flowchart LR
   SEP-38 info), ranks the quotes it can use by what lands per USDC, and says why it cannot use the
   rest. The app shows the comparison under the quote.
 
+<table>
+<tr>
+<td width="55%"><img src="docs/images/request.png" alt="A request: 5.00 USD, open, guaranteed at least 4.95 USD, with its payment link and QR code"></td>
+<td width="45%"><img src="docs/images/anchors.png" alt="Compared 2 anchors: testanchor.stellar.org quoted; anchor-sep-server-dev.stellar.org not usable because it takes another USDC, not Circle's"></td>
+</tr>
+<tr>
+<td align="center"><sub>A request on the ledger, with its link. Amount, floor and anchor are fixed there.</sub></td>
+<td align="center"><sub>The anchor comparison, with the reason one is not usable.</sub></td>
+</tr>
+</table>
+
 [ARCHITECTURE.md](ARCHITECTURE.md) has the details and the trust assumptions.
 
 ## For AI agents
@@ -160,6 +226,10 @@ An agent can ask to be paid, and pay, without a browser or a wallet app.
 - **An MCP server.** [mcp/](mcp) gives an agent five tools: `get_quote`, `create_request`,
   `get_status`, `get_receipt` and `pay_request`, which pays through x402 and refuses anything
   above the agent's cap.
+
+<p align="center"><img src="docs/images/x402.png" alt="curl to the x402 endpoint: HTTP 402 Payment Required, with x402Version 2, scheme exact, network stellar:testnet, the USDC asset, amount 62500000 and payTo" width="760"></p>
+
+<p align="center"><sub>What an agent gets from the public service for an open request: what to pay, in x402 v2.</sub></p>
 
 ```bash
 claude mcp add corridor -- node /path/to/Corridor/mcp/src/main.ts
@@ -196,6 +266,10 @@ Not real, or not proven:
   2026-12-25 (ngnc.online, mykobo.co, clpx.finance, api.anclap.com) issue their own coins instead
   of taking Circle's USDC. None offers sign-in for contract accounts (SEP-45), which the payee's
   smart account needs in order to withdraw.
+
+<p align="center"><img src="docs/images/mainnet-anchors.png" alt="npm run mainnet-anchors for ngnc.online, mykobo.co, clpx.finance and api.anclap.com: each does not list Circle USDC, has no SEP-45, no USDC withdrawal over SEP-24 and no SEP-38 quotes" width="760"></p>
+
+<p align="center"><sub>What those four anchors publish, read on 2026-12-25.</sub></p>
 - **x402 payments pass through Corridor.** The agent's USDC lands in the service's intake
   account, which pays the request a few seconds later. The receipt names that account as the
   payer. The router needs the payer's signature on its own call, and x402 signs a plain transfer.
@@ -216,6 +290,10 @@ npm run e2e -w web      # a real payment in a browser, and accessibility checks
 npm run agent           # an agent pays a request with x402, through `npm start`'s service
 bash scripts/check.sh   # contract format, tests, lints and build
 ```
+
+<p align="center"><img src="docs/images/tests.png" alt="npm test: sdk 9 of 9, cli 26 of 26, service 28 of 28, mcp 6 of 6, web 9 of 9 passed" width="560"></p>
+
+<p align="center"><sub>78 JavaScript tests across five packages. The contract tests run in <code>scripts/check.sh</code> and in CI.</sub></p>
 
 The contracts on testnet are CI's own Linux build of this source. After every build, CI runs
 `node scripts/reproducible.mjs` to check that the two still match, byte for byte. A build on
@@ -253,6 +331,10 @@ Behind a proxy, set `CLIENT_IP_HEADER` to the header that carries the visitor's 
 [Container](https://github.com/LORDS-001/Corridor/actions/workflows/container.yml) workflow builds
 the image on every push, checks that no key is in it, and pays through it in a browser. Choose the
 domain before anyone signs up: passkeys only work on the domain where they were made.
+
+<p align="center"><img src="docs/images/health.png" alt="curl of the public service's health: stellar ok, anchor ok, oracles ok, and the router's address" width="760"></p>
+
+<p align="center"><sub>The public copy runs this image on Railway.</sub></p>
 
 Every key these create is a throwaway testnet key, kept in `.corridor/`. The demo pays from Arc,
 where USDC is also the gas, and sends itself what it needs. Paying from Base or Ethereum needs
