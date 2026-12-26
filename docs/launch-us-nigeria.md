@@ -36,11 +36,12 @@ This is a hypothesis. The [payee interviews](interviews.md) test it before any m
 
 | Anchor | What its stellar.toml says | Can Corridor use it today? |
 | --- | --- | --- |
-| ngnc.online | Mainnet. Issues NGNC, its own naira coin. Does not list Circle USDC, no SEP-38 quotes, no SEP-45 | No |
-| slimepay.com | An open-source anchor for USDC to Nigerian bank accounts ([code](https://github.com/slimepay/stellar-anchor)), but its toml is for testnet | Not yet |
+| ngnc.online | Mainnet. Issues NGNC, its own naira coin. Does not list Circle USDC, no USDC withdrawals, no SEP-38 quotes | No |
+| slimepay.com | Testnet only. An open-source anchor for USDC to Nigerian bank accounts ([code](https://github.com/slimepay/stellar-anchor)). Takes the same testnet USDC as Corridor and passes `--testnet`. But its quote server answered "no fresh exchange rate", and it quotes for SEP-6 and SEP-31, not SEP-24 | Not yet: no firm quotes |
 | paychant.com, cowrie.exchange, yellowcard.io, linkerfi.com, flutterwave.com | No stellar.toml we could load | Unknown |
 
-So no anchor that pays out naira passes Corridor's check today. Three gaps:
+So no anchor that pays out naira can be used today. There were three gaps. Code closed two of them
+on 2026-12-26; the first needs an agreement with an anchor.
 
 1. **An anchor that takes Circle USDC and pays naira**, with firm quotes (SEP-38). Two ways to get
    one:
@@ -48,12 +49,19 @@ So no anchor that pays out naira passes Corridor's check today. Three gaps:
      USDC beside its own coin.
    - **Swap on the way.** Corridor swaps USDC to NGNC on Stellar's exchange, and NGNC pays out the
      naira. This needs NGNC to withdraw NGNC over SEP-24 at a firm rate. We have not checked that.
-2. **Sign-in for contract accounts (SEP-45).** The payee's money sits in a smart account, and
-   anchors sign in ordinary accounts only (SEP-10). Either the anchor adds SEP-45, or the payee's
-   own wallet signs in and the anchor accepts the payment from the smart account. The second
-   needs the anchor's agreement.
-3. **KYC.** The anchor checks the payee once, for example with a BVN or NIN, as Slimepay's anchor
-   does. Corridor never holds identity documents.
+2. **Sign-in for contract accounts. Closed in code.** The payee's money sits in a smart account,
+   and most anchors sign in ordinary accounts only (SEP-10). Corridor now signs in with SEP-10 as
+   one shared account, the cash-out key, with a memo for each payee, the pattern custodial wallets
+   use. The anchor sees each payee as its own customer. The USDC still goes from the payee's smart
+   account to the anchor, under the same on-chain policy. Tested live on SDF's test anchor
+   (`npm run payee-form -w cli`, recorded as the `payee_form` payout and checked by
+   `npm run verify`). What a mainnet anchor must still accept: a payment that comes from a
+   contract account, to the memo it gave.
+3. **KYC. Closed in code.** The anchor checks the payee once, for example with a BVN or NIN, in
+   its own SEP-24 form. The payout now waits for the payee to fill it in, then goes on by itself.
+   The form signs the payee in at the anchor, so the service gives its link only to the payee,
+   who signs for it with the wallet key; the Telegram bot sends it to the payee's chat. Corridor
+   never sees identity documents. On the test anchor, the live run plays the payee.
 
 ## Rules
 
@@ -85,7 +93,7 @@ leaves room for the anchor's margin and still lands more.
 | Step | Done when |
 | --- | --- |
 | 1. Interview 10 Nigerian freelancers paid from the US | Notes in [interviews.md](interviews.md); the price and the floor tested |
-| 2. Agree terms with one anchor | It accepts Circle USDC, quotes naira (SEP-38), and accepts payment from the payee's smart account, or offers SEP-45 |
+| 2. Agree terms with one anchor | It accepts Circle USDC, gives firm naira quotes (SEP-38) for SEP-24, and accepts the payment from the payee's smart account to its memo. Then `CASHOUT_ANCHOR` and `CASHOUT_FIAT=NGN` point Corridor at it |
 | 3. Legal advice in Nigeria and the US | A written view on whether Corridor itself needs to register |
 | 4. Audit the contracts | Router, price guard, cash-out policy and payee account reviewed by an outside firm |
 | 5. Mainnet pilot | 20 payees, at most $500 a request, every payment checked by `npm run verify` |

@@ -37,8 +37,8 @@ test("each missing piece rules an anchor out, with the reason", () => {
     ],
     ["no quotes", (p) => delete p.toml.ANCHOR_QUOTE_SERVER, /no firm quotes/],
     ["no dollars", (p) => (p.quotes = [USDC, "iso4217:CAD"]), /does not quote USDC to USD/],
-    ["no SEP-45", (p) => delete p.toml.WEB_AUTH_FOR_CONTRACTS_ENDPOINT, /SEP-45/],
-    ["another contract", (p) => (p.toml.WEB_AUTH_CONTRACT_ID = "CXYZ"), /web auth contract/],
+    ["no sign-in", (p) => delete p.toml.WEB_AUTH_FOR_CONTRACTS_ENDPOINT, /no sign-in/],
+    ["another contract", (p) => (p.toml.WEB_AUTH_CONTRACT_ID = "CXYZ"), /no sign-in/],
     ["no SEP-24", (p) => delete p.toml.TRANSFER_SERVER_SEP0024, /SEP-24/],
   ];
   for (const [name, change, reason] of cases) {
@@ -46,8 +46,17 @@ test("each missing piece rules an anchor out, with the reason", () => {
     change(published);
     assert.match(unsuitable(HOME, published, "USD") ?? "usable", reason, name);
   }
-  // Everything in place, but the payee would have to fill in the form.
-  assert.match(unsuitable("other.example", testAnchor(), "USD") ?? "", /form is for the payee/);
+  // Another anchor must say where withdrawals are paid.
+  assert.match(unsuitable("other.example", testAnchor(), "USD") ?? "", /no account/);
+});
+
+test("an anchor with SEP-10 and no SEP-45 can be used, its form filled in by the payee", () => {
+  const published = testAnchor();
+  delete published.toml.WEB_AUTH_FOR_CONTRACTS_ENDPOINT;
+  published.toml.WEB_AUTH_ENDPOINT = "https://other.example/auth";
+  published.toml.SIGNING_KEY = "GCHLHDBOKG2JWMJQBTLSL5XG6NO7ESXI2TAQKZXCXWXB5WI2X6W233PR";
+  published.toml.ACCOUNTS = [external.testAnchorAccount];
+  assert.equal(unsuitable("other.example", published, "USD"), undefined);
 });
 
 test("quotes rank by the USDC it takes to land the amount, unusable anchors last", () => {

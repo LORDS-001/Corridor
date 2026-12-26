@@ -103,6 +103,11 @@ export function liveBot(storePath: string, deliver: BotDeps["send"]) {
     topUp,
     rates: referenceRates,
     qr: (text) => QRCode.toBuffer(text, { width: 480, margin: 2 }),
+    payeeForm: async (chat, id) => {
+      const secret = store.get(chat).secret;
+      if (!secret) return undefined;
+      return (await corridor.payeeForm(id, Keypair.fromSecret(secret))).form;
+    },
     verify: async (id) => runChecks(requestChecks(deployment, corridor, id)),
     send: deliver,
   });

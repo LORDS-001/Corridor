@@ -103,3 +103,31 @@ test("a quote may land the floor exactly, but never a cent less", () => {
   assert.equal(meetsFloor({ buy_amount: "4.9499" }, 495n), false);
   assert.equal(meetsFloor({ buy_amount: "0.1" }, 11n), false);
 });
+
+test("a payout waits for the payee's form, then finishes", async () => {
+  const { payouts, calls, delays } = setup((_, attempt) =>
+    attempt < 3
+      ? { state: "needs_payee", form: "https://anchor.example/form" }
+      : { state: "completed" },
+  );
+  await payouts.start("a");
+  assert.equal(payouts.progress("a")?.state, "needs_payee");
+  for (let i = 0; i < 20 && payouts.progress("a")?.state !== "completed"; i++) {
+    await new Promise((done) => setImmediate(done));
+  }
+  assert.equal(payouts.progress("a")?.state, "completed");
+  assert.equal(calls.length, 3);
+  // Waiting is not failing: no back-off, only the regular look.
+  assert.deepEqual(delays, [30_000, 30_000]);
+});
+
+test("progress never shows the payee's form", () => {
+  const { payouts, jobs } = setup(() => ({ state: "completed" }));
+  jobs.set("a", {
+    request: "a",
+    state: "needs_payee",
+    form: "https://anchor.example/secret",
+    attempts: 1,
+  });
+  assert.doesNotMatch(JSON.stringify(payouts.progress("a")), /secret/);
+});

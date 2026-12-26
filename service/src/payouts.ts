@@ -11,6 +11,8 @@ export interface PayoutDeps {
   log(event: string, fields: Record<string, unknown>): void;
   sleep(ms: number): Promise<unknown>;
   firstDelayMs?: number;
+  /** How often to look again while the payee fills in the anchor's form. */
+  checkMs?: number;
 }
 
 /**
@@ -18,6 +20,9 @@ export interface PayoutDeps {
  * in flight, so jobs run one after the other. A job that keeps failing gives up
  * after five attempts. The money stays in the payee's account, and the payee
  * can ask for another try.
+ *
+ * A job waiting for the payee to fill in the anchor's form is not failing: it
+ * is looked at again every half minute until the payee is done.
  */
 export class Payouts {
   readonly #deps: PayoutDeps;
@@ -41,7 +46,7 @@ export class Payouts {
   /** Continues what a previous process left unfinished. */
   resume() {
     for (const [id, job] of Object.entries(this.#deps.jobs.all())) {
-      if (job.state === "withdrawing" || job.state === "paid_anchor") void this.start(id);
+      if (["withdrawing", "needs_payee", "paid_anchor"].includes(job.state)) void this.start(id);
     }
   }
 
@@ -65,12 +70,13 @@ export class Payouts {
   }
 
   async #run(id: string) {
-    const { cashOut, log, sleep, firstDelayMs = 4_000 } = this.#deps;
+    const { cashOut, log, sleep, firstDelayMs = 4_000, checkMs = 30_000 } = this.#deps;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         const job = await cashOut(id);
         log("cashout", { request: id, state: job.state, payment: job.payment });
         this.#waiting.delete(id);
+        if (job.state === "needs_payee") void sleep(checkMs).then(() => this.start(id));
         return;
       } catch (e) {
         const error = e instanceof Error ? e.message : String(e);

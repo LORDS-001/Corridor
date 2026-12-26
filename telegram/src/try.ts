@@ -2,6 +2,12 @@
 // service on testnet and prints each reply. Needs no bot token.
 //
 //   npm run try -w telegram
+//
+// With --payee-form, against a service run with CASHOUT_FORM=payee (and, to
+// test sign-in without SEP-45, CASHOUT_SIGN_IN=sep10): the payout waits for
+// the anchor's form, the payee's chat gets it, and this script fills in the
+// test anchor's form as the payee would in a browser.
+import { fillTestForm, TEST_ANCHOR } from "@corridor/cli/anchor.ts";
 import { root } from "@corridor/cli/stellar.ts";
 import type { Bot } from "./bot.ts";
 import { liveBot } from "./live.ts";
@@ -10,7 +16,12 @@ import type { Outgoing } from "./telegram.ts";
 const PAYEE = 1;
 const PAYER = 2;
 const replies: Outgoing[] = [];
-const { bot } = liveBot(`${root}.corridor/telegram-try.json`, async (chat, out) => {
+// Wallets are kept per service: a payout account lets in one service's cash-out key only.
+const service = process.env.CORRIDOR_SERVICE_URL;
+const saved = service
+  ? `telegram-try-${new URL(service).host.replace(/[^a-z0-9]+/gi, "-")}`
+  : "telegram-try";
+const { bot } = liveBot(`${root}.corridor/${saved}.json`, async (chat, out) => {
   replies.push(out);
   const text = out.text
     .replace(/<[^>]+>/g, "")
@@ -59,6 +70,18 @@ await say(PAYER, `/pay ${id}`);
 await press(PAYER, ":USDC");
 const told = (word: string) => () =>
   replies.some((r) => r.text.includes(word) && r.text.includes(id.slice(0, 6)));
+if (process.argv.includes("--payee-form")) {
+  const form = () =>
+    replies.flatMap((r) => r.buttons?.flat() ?? []).find((b) => b.text.includes("form"))?.url;
+  await until(() => !!form(), bot, 180);
+  const url = form();
+  if (!url) throw new Error("the payee was not sent the anchor's form");
+  const amount = replies
+    .map((r) => r.text.match(/([\d.]+) USDC is in the payout account/)?.[1])
+    .find(Boolean);
+  console.log("\n>> payee opens the anchor's form and fills it in");
+  await fillTestForm(TEST_ANCHOR, url, amount ?? "0");
+}
 await until(told("Cashed out"), bot, 180);
 await say(PAYEE, `/receipt ${id}`);
 await say(PAYEE, `/verify ${id}`);

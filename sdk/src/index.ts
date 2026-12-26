@@ -4,6 +4,7 @@ import {
   Address,
   contract,
   hash,
+  type Keypair,
   nativeToScVal,
   type Operation,
   rpc,
@@ -28,6 +29,9 @@ import { landed, type Network, testnet } from "./network.ts";
 import { type PasskeyOwner, passkeySalt } from "./passkey.ts";
 
 export { fromHex, toHex } from "./bytes.ts";
+
+/** What a payee signs, with its wallet key, to open the anchor's form for request `id`. */
+export const formMessage = (id: string, at: number) => `corridor:form:${id}:${at}`;
 export { submit, TransactionFailed, testnet } from "./network.ts";
 export type { PasskeyOwner } from "./passkey.ts";
 
@@ -147,7 +151,14 @@ export interface Quote {
 export interface Progress {
   burn?: { source: string; hash: string; relay?: string; outcome?: string };
   cashout?: {
-    state: "pending" | "held" | "withdrawing" | "paid_anchor" | "completed" | "delayed";
+    state:
+      | "pending"
+      | "held"
+      | "withdrawing"
+      | "needs_payee"
+      | "paid_anchor"
+      | "completed"
+      | "delayed";
     payment?: string;
     anchorTransaction?: string;
     /** Fiat the anchor says it paid, as a decimal string. */
@@ -659,6 +670,20 @@ export class Corridor {
   }
 
   progress = (id: string) => this.#call<Progress>(`/v1/requests/${id}`);
+
+  /**
+   * The anchor's form for a payout that waits on the payee: KYC and bank
+   * details, at the anchor. Only the payee may see it, so its wallet key signs.
+   */
+  payeeForm = (id: string, wallet: Keypair) => {
+    const at = Math.floor(Date.now() / 1_000);
+    const signature = toHex(wallet.sign(Buffer.from(formMessage(id, at))));
+    return this.#call<{ form: string; anchor?: string }>(`/v1/requests/${id}/form`, {
+      wallet: wallet.publicKey(),
+      at,
+      signature,
+    });
+  };
 
   /** Tries a held or delayed payout again. */
   cashOut = (id: string) => this.#call<Progress>(`/v1/requests/${id}/cashout`, {});

@@ -4,15 +4,31 @@
 // The cash-out key, limited by cashout_policy, then:
 //   1. uses the quote locked at creation, or gets a new firm quote if it expired;
 //   2. holds the USDC (mark_held) if the quote lands below the payee's floor;
-//   3. otherwise starts a SEP-24 withdrawal, pays the anchor from the smart
-//      account and records the payout (mark_cashed_out).
+//   3. otherwise starts a SEP-24 withdrawal. At a real anchor the payee fills
+//      in the anchor's form (KYC, bank details), and the job waits for that;
+//      the test anchor's form is filled in with test data;
+//   4. pays the anchor from the smart account and records the payout
+//      (mark_cashed_out).
 // Each step is saved, so running it again resumes instead of paying twice.
 //
 //   node src/cashout.ts <request id>
 import { existsSync, readFileSync } from "node:fs";
 import { type AccountSigner, RULE } from "@corridor/sdk/account";
 import { Address, hash, type Keypair, nativeToScVal, StrKey } from "@stellar/stellar-sdk";
-import { fillTestForm, firmQuote, type Quote, signIn, startWithdrawal, waitFor } from "./anchor.ts";
+import {
+  describeAnchor,
+  ENDED,
+  fiatOf,
+  fillTestForm,
+  firmQuote,
+  payeeFillsForm,
+  type Quote,
+  type Session,
+  signIn,
+  startWithdrawal,
+  waitFor,
+  withdrawal,
+} from "./anchor.ts";
 import { writeJson } from "./json-file.ts";
 import {
   accounts,
@@ -55,9 +71,13 @@ export interface QuoteRecord {
 
 export interface CashoutJob {
   request: string;
-  state: "held" | "withdrawing" | "paid_anchor" | "completed";
+  state: "held" | "withdrawing" | "needs_payee" | "paid_anchor" | "completed";
   quote?: Quote;
+  /** The anchor's home domain. */
+  anchor?: string;
   withdrawal?: string;
+  /** The anchor's form for the payee. It signs the payee in there, so only the payee sees it. */
+  form?: string;
   payment?: string;
   recorded?: string;
   /** Fiat the anchor paid out, as a decimal string. */
@@ -134,7 +154,7 @@ export const meetsFloor = (quote: Pick<Quote, "buy_amount">, floor: bigint) =>
   cents(quote.buy_amount) >= floor;
 
 /** The quote to cash out with: the locked one while valid, else a new one. */
-async function currentQuote(token: string, req: Request) {
+async function currentQuote(session: Session, req: Request) {
   const locked = quotes.get(hex(req.quote_hash))?.quote;
   const now = Date.now();
   const stillLocked =
@@ -143,7 +163,11 @@ async function currentQuote(token: string, req: Request) {
     Date.parse(locked.expires_at) > now + 60_000;
   if (stillLocked) return { quote: locked, requoted: false };
   return {
-    quote: await firmQuote(token, { sell_amount: usdcString(req.usdc_required) }),
+    quote: await firmQuote(
+      session,
+      { sell_amount: usdcString(req.usdc_required) },
+      locked ? fiatOf(locked) : "USD",
+    ),
     requoted: true,
   };
 }
@@ -162,10 +186,16 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
     const status = statusOf(req);
     if (status === "CashedOut") return { ...job, state: "completed" };
     if (status !== "Paid" && status !== "Held") throw new Error(`${id} is ${status}, not paid`);
-    const token = await signIn(c.signer);
+    const session = await signIn(
+      c.signer,
+      job.anchor ? await describeAnchor(job.anchor) : undefined,
+    );
+    if (req.anchor !== session.anchor.account) {
+      throw new Error(`${id} pays out through another anchor than ${session.anchor.home}`);
+    }
 
     if (!job.withdrawal) {
-      const { quote, requoted } = await currentQuote(token, req);
+      const { quote, requoted } = await currentQuote(session, req);
       job.quote = quote;
       if (!meetsFloor(quote, req.fiat_floor)) {
         if (status === "Paid") job.held = (await as(c.router, "mark_held", { id: requestId })).hash;
@@ -175,18 +205,42 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
         );
         return job;
       }
-      await call(c.policy, "arm", { account: c.signer.account, request_id: requestId });
-      const started = await startWithdrawal(token, c.signer.account, quote);
-      await fillTestForm(started.url, quote.sell_amount);
+      const started = await startWithdrawal(session, c.signer.account, quote);
       job.withdrawal = started.id;
+      job.anchor = session.anchor.home;
+      if (payeeFillsForm(session.anchor)) {
+        job.form = started.url;
+        job.state = "needs_payee";
+        console.log(`${id}: waiting for the payee to fill in ${session.anchor.home}'s form`);
+        return job;
+      }
+      await fillTestForm(session.anchor, started.url, quote.sell_amount);
+      job.state = "withdrawing";
       save();
     }
 
     if (!job.payment) {
-      const w = await waitFor(token, job.withdrawal, ["pending_user_transfer_start"]);
+      if (job.state === "needs_payee") {
+        const w = await withdrawal(session, job.withdrawal);
+        if (ENDED.includes(w.status)) {
+          // The form was abandoned or ran out. The next try opens a new one.
+          delete job.withdrawal;
+          delete job.form;
+          job.state = "withdrawing";
+          throw new Error(`the payee's withdrawal ${w.id} ended ${w.status}`);
+        }
+        if (w.status !== "pending_user_transfer_start") return job;
+        delete job.form;
+        job.state = "withdrawing";
+        save();
+      }
+      const w = await waitFor(session, job.withdrawal, ["pending_user_transfer_start"]);
       if (w.withdraw_memo_type !== "id" || !w.withdraw_memo || !w.withdraw_anchor_account) {
         throw new Error(`withdrawal ${job.withdrawal} gave no memo ID to pay with`);
       }
+      // Allows this one payment, to the request's anchor, from now until the
+      // request's deadline.
+      await call(c.policy, "arm", { account: c.signer.account, request_id: requestId });
       // The SAC takes a muxed `to`, but its published spec says Address, so
       // the arguments are built by hand.
       const paid = await as(c.usdc, "transfer", [
@@ -199,7 +253,7 @@ export async function cashOut(id: string, c: Cashout): Promise<CashoutJob> {
       save();
     }
 
-    job.landed = (await waitFor(token, job.withdrawal, ["completed"])).amount_out;
+    job.landed = (await waitFor(session, job.withdrawal, ["completed"])).amount_out;
     if (!job.recorded) {
       const marked = await as(c.router, "mark_cashed_out", {
         id: requestId,

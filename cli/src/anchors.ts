@@ -3,9 +3,9 @@
 // says why it cannot use those it cannot, and ranks the firm quotes of the
 // rest by how much lands per USDC.
 //
-// On testnet, SDF's test anchor is the one anchor that takes Circle's USDC and
-// whose withdrawal Corridor can complete for the payee, so it is the only one
-// that quotes. The others are shown with the reason.
+// Payouts go through one anchor at a time (CASHOUT_ANCHOR), which is the one
+// that quotes. The others are shown with the reason they could not be used,
+// or as usable once chosen.
 import type { AnchorOffer } from "@corridor/sdk";
 import { Networks, StellarToml } from "@stellar/stellar-sdk";
 import { HOME } from "./anchor.ts";
@@ -17,12 +17,6 @@ export const ANCHORS = (process.env.ANCHORS ?? `${HOME},anchor-sep-server-dev.st
   .map((home) => home.trim())
   .filter(Boolean)
   .slice(0, 3);
-
-/**
- * Anchors whose SEP-24 withdrawal Corridor can finish on the payee's behalf.
- * A real anchor's form is for the payee; the test anchor's takes test data.
- */
-const AUTOMATIC_WITHDRAWALS = new Set([HOME]);
 
 export interface Published {
   toml: StellarToml.Api.StellarToml;
@@ -64,16 +58,18 @@ export function unsuitable(home: string, { toml, quotes }: Published, fiat: stri
   if (!quotes?.includes(usdc) || !quotes.includes(`iso4217:${fiat}`)) {
     return `it does not quote USDC to ${fiat}`;
   }
-  if (!toml.WEB_AUTH_FOR_CONTRACTS_ENDPOINT) {
-    return "it has no sign-in for contract accounts (SEP-45)";
-  }
-  // Payout accounts sign the challenge of this contract and no other.
-  if (toml.WEB_AUTH_CONTRACT_ID !== external.testAnchorWebAuth) {
-    return "payout accounts do not sign in with its web auth contract";
+  // Payout accounts sign SEP-45 challenges of one web auth contract only.
+  // Elsewhere Corridor signs in with SEP-10, as a shared account with a memo
+  // per payee.
+  const contractSignIn =
+    !!toml.WEB_AUTH_FOR_CONTRACTS_ENDPOINT &&
+    toml.WEB_AUTH_CONTRACT_ID === external.testAnchorWebAuth;
+  if (!contractSignIn && !(toml.WEB_AUTH_ENDPOINT && toml.SIGNING_KEY)) {
+    return "it has no sign-in Corridor can use (SEP-10, or SEP-45 with its contract)";
   }
   if (!toml.TRANSFER_SERVER_SEP0024) return "it has no withdrawals (SEP-24)";
-  if (!AUTOMATIC_WITHDRAWALS.has(home)) {
-    return "its withdrawal form is for the payee, and Corridor pays out automatically";
+  if (home !== HOME && !toml.ACCOUNTS?.length) {
+    return "it names no account to pay withdrawals to";
   }
   return undefined;
 }

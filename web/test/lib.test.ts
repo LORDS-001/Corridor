@@ -116,6 +116,15 @@ test("a held or delayed payout stops, and a retry starts it again", () => {
   );
 });
 
+test("a payout waiting for the payee's form is under way, and says so", () => {
+  const progress = { cashout: { state: "needs_payee" as const, attempts: 1 } };
+  assert.deepEqual(states({ request: request("Paid"), progress }), ["paid:done", "payout:active"]);
+  assert.equal(
+    legs({ request: request("Paid"), progress, events: [] }).at(-1)?.title,
+    "Waiting for the payee",
+  );
+});
+
 test("closing the passkey prompt is not reported as a failure", () => {
   const closed = new DOMException("The operation was not allowed.", "NotAllowedError");
   assert.match(explain(closed).title, /passkey was not used/);

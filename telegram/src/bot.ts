@@ -55,6 +55,11 @@ export interface BotDeps {
   /** Reference exchange rates: units of each currency per US dollar. */
   rates(): Promise<{ source: string; rates: Record<string, number> }>;
   qr(text: string): Promise<Uint8Array>;
+  /**
+   * The anchor's form for a payout waiting on the payee, if this chat's wallet
+   * is the payee's. The service checks the wallet's signature.
+   */
+  payeeForm(chat: number, id: string): Promise<string | undefined>;
   /** The checks of `npm run verify -- --id`, read from the ledger. */
   verify(id: string): Promise<{ name: string; ok: boolean; detail: string }[]>;
   send(chat: number, out: Outgoing): Promise<unknown>;
@@ -441,6 +446,8 @@ export class Bot {
     switch (payout?.state) {
       case "delayed":
         return "⚠️ Payout delayed: the anchor is not answering. The USDC is safe in the payout account.";
+      case "needs_payee":
+        return "📝 Waiting for the payee to fill in the anchor's form: identity and bank details, once.";
       case "withdrawing":
       case "paid_anchor":
         return "🏦 Paying out through the anchor.";
@@ -628,7 +635,7 @@ export class Bot {
 
   /** What is worth telling: the status, and whether a payout is stuck. Not every step of it. */
   #key = (r: PaymentRequest, progress: Progress | undefined, status = r.status) =>
-    `${status}:${progress?.cashout?.state === "delayed" ? "delayed" : ""}`;
+    `${status}:${({ delayed: "delayed", needs_payee: "form" } as Record<string, string>)[progress?.cashout?.state ?? ""] ?? ""}`;
 
   /** Reports every watched request whose state changed. Call it every few seconds. */
   async check() {
@@ -666,17 +673,23 @@ export class Bot {
     }
   }
 
-  #notify(chat: number, request: PaymentRequest, status: Status, progress?: Progress) {
+  async #notify(chat: number, request: PaymentRequest, status: Status, progress?: Progress) {
     const r = request;
     const head = `<b>Request ${short(r.id)}</b>: ${STATE[status]}`;
-    const receipt = [[{ text: "Receipt", url: this.#link.receipt(r.id) }]];
+    const receipt: Button[][] = [[{ text: "Receipt", url: this.#link.receipt(r.id) }]];
     switch (status) {
-      case "Paid":
+      case "Paid": {
+        // The form signs the payee in at the anchor, so only the payee's chat gets it.
+        const form =
+          progress?.cashout?.state === "needs_payee"
+            ? await this.#deps.payeeForm(chat, r.id).catch(() => undefined)
+            : undefined;
         return this.#say(
           chat,
-          `${head}\n${units(r.usdcRequired)} USDC is in the payout account.\n${this.#payoutLine(request, status, progress)}`,
-          receipt,
+          `${head}\n${units(r.usdcRequired)} USDC is in the payout account.\n${this.#payoutLine(request, status, progress)}${form ? "\nOpen the form below. The payout goes on by itself once you are done." : ""}`,
+          form ? [[{ text: "Fill in the anchor's form", url: form }], ...receipt] : receipt,
         );
+      }
       case "CashedOut":
         return this.#say(
           chat,

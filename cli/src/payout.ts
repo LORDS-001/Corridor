@@ -49,7 +49,8 @@ export async function quotedRequest(
   options: { floorAboveQuote?: boolean; quoteSeconds?: number } = {},
 ) {
   const payee = { ...c.signer, key: owner, rule: RULE.owner };
-  const quote = await firmQuote(await signIn(payee), { sell_amount: usdcString(ASKED) });
+  // Signed in as the service would be, so that the withdrawal later uses the same session.
+  const quote = await firmQuote(await signIn(c.signer), { sell_amount: usdcString(ASKED) });
   const target = cents(quote.buy_amount);
   const floor = options.floorAboveQuote ? target + 1n : (target * 99n) / 100n;
   const now = Math.floor(Date.now() / 1_000);

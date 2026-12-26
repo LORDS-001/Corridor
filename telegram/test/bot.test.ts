@@ -120,6 +120,7 @@ function setup() {
     },
     rates: async () => ({ source: "exchangerate-api.com", rates: { NGN: 1532.5, KES: 129.1 } }),
     qr: async () => new Uint8Array([1, 2, 3]),
+    payeeForm: async (chat) => (chat === CHAT ? "https://anchor.test/form?token=t" : undefined),
     verify: async () => [
       { name: "on the ledger", ok: true, detail: "CashedOut, 5.00 USD" },
       { name: "receipt adds up", ok: false, detail: "the amounts do not add up" },
@@ -322,4 +323,29 @@ test("the Telegram client sends buttons and keeps the token out of errors", asyn
     ],
   });
   assert.equal(html("<b>&"), "&lt;b&gt;&amp;");
+});
+
+test("when the anchor needs the payee, only the payee's chat gets the form", async () => {
+  const urls = (out: Outgoing) => (out.buttons ?? []).flat().flatMap((b) => (b.url ? [b.url] : []));
+  for (const [chat, gets] of [
+    [CHAT, true],
+    [CHAT + 1, false],
+  ] as const) {
+    const { bot, sent, state } = setup();
+    await bot.message(chat, `/watch ${ID}`);
+    state.request = request("Paid", { paidAt: new Date() });
+    state.progress = { cashout: { state: "needs_payee", attempts: 1 } };
+    await bot.check();
+    assert.match(last(sent).text, /📝 Waiting for the payee/);
+    assert.equal(
+      urls(last(sent)).includes("https://anchor.test/form?token=t"),
+      gets,
+      `chat ${chat}`,
+    );
+    // Once the form is done, the payout going on is news again.
+    state.progress = { cashout: { state: "withdrawing", attempts: 2 } };
+    const before = sent.length;
+    await bot.check();
+    assert.equal(sent.length, before + 1);
+  }
 });

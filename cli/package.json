@@ -20,6 +20,7 @@
     "pay": "node src/pay.ts",
     "crosschain": "node src/crosschain.ts",
     "payout": "node src/payout.ts",
+    "payee-form": "node src/payee-form.ts",
     "fund": "node src/fund.ts",
     "agent": "node src/agent.ts",
     "relay": "node src/relay.ts",

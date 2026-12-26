@@ -6,7 +6,14 @@
 import "./env.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { type Quote as AnchorQuote, firmQuote, HOME, signIn } from "@corridor/cli/anchor.ts";
+import {
+  type Quote as AnchorQuote,
+  fiatOf,
+  firmQuote,
+  payoutAnchor,
+  type Session,
+  signIn,
+} from "@corridor/cli/anchor.ts";
 import { ANCHORS, anchorDirectory, rank, unsuitable } from "@corridor/cli/anchors.ts";
 import {
   cashOut,
@@ -45,6 +52,7 @@ import { Asset, type Keypair, Operation, StrKey, scValToNative, xdr } from "@ste
 import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
 import { files } from "./files.ts";
+import { formSigner } from "./form.ts";
 import { BadRequest, type Call, type Route, serve } from "./http.ts";
 import { limiter } from "./limit.ts";
 import { Payouts } from "./payouts.ts";
@@ -52,9 +60,8 @@ import { Sponsor } from "./sponsor.ts";
 import { NETWORK, X402, type X402Job } from "./x402.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
-/** The test anchor's limits per withdrawal, in USDC. */
-const LIMITS = { min: 1n, max: 10n };
-const FIAT = ["USD"];
+/** Currencies the payout anchor lands, CASHOUT_FIAT overrides, comma separated. */
+const FIAT = (process.env.CASHOUT_FIAT ?? "USD").split(",").map((f) => f.trim());
 
 const log = (event: string, fields: Record<string, unknown>) =>
   console.log(JSON.stringify({ at: new Date().toISOString(), event, ...fields }));
@@ -91,24 +98,33 @@ async function knownRequest(call: Call): Promise<PaymentRequest> {
 // ---------- quotes ----------
 
 /** Anchor sessions, so that each quote does not sign in again. */
-const sessions = new Map<string, { token: string; until: number }>();
-async function session(account: string): Promise<string> {
+const sessions = new Map<string, { session: Session; until: number }>();
+async function session(account: string): Promise<Session> {
   const open = sessions.get(account);
-  if (open && open.until > Date.now()) return open.token;
-  const token = await signIn((await connectCashout(account)).signer);
-  sessions.set(account, { token, until: Date.now() + 10 * 60_000 });
-  return token;
+  if (open && open.until > Date.now()) return open.session;
+  const fresh = await signIn((await connectCashout(account)).signer, anchor);
+  sessions.set(account, { session: fresh, until: Date.now() + 10 * 60_000 });
+  return fresh;
 }
 
 const directory = anchorDirectory();
 
-/** Why each other anchor cannot be used. Only the test anchor passes on testnet. */
+/** The anchor payouts go through: CASHOUT_ANCHOR, or SDF's test anchor. */
+const anchor = await payoutAnchor();
+const simulated = !!anchor.testForm;
+const anchorInfo = { name: anchor.home, account: anchor.account, simulated };
+
+/** Why each other anchor cannot be used. */
 const otherAnchors = (fiat: string): Promise<AnchorOffer[]> =>
   Promise.all(
-    ANCHORS.filter((home) => home !== HOME).map(async (anchor) => {
-      const found = await directory(anchor);
-      const reason = typeof found === "string" ? found : unsuitable(anchor, found, fiat);
-      return { anchor, unavailable: reason ?? "Corridor has no withdrawal flow for it yet" };
+    ANCHORS.filter((home) => home !== anchor.home).map(async (home) => {
+      const found = await directory(home);
+      const reason = typeof found === "string" ? found : unsuitable(home, found, fiat);
+      return {
+        anchor: home,
+        unavailable:
+          reason ?? `payouts go through one anchor at a time; CASHOUT_ANCHOR=${home} would use it`,
+      };
     }),
   );
 
@@ -126,9 +142,10 @@ async function quote({ query }: Call): Promise<Quote> {
     otherAnchors(fiat),
   ]);
   const usdc = toUnits(firm.sell_amount, 7);
-  if (usdc < LIMITS.min * 10_000_000n || usdc > LIMITS.max * 10_000_000n) {
+  const { min, max } = anchor.limits;
+  if (usdc < min * 10_000_000n || usdc > max * 10_000_000n) {
     throw new BadRequest(
-      `The test anchor pays out between ${LIMITS.min} and ${LIMITS.max} USDC at a time. ` +
+      `${anchor.home} pays out between ${min} and ${max} USDC at a time. ` +
         `Landing ${target} ${fiat} takes ${firm.sell_amount} USDC.`,
     );
   }
@@ -137,14 +154,17 @@ async function quote({ query }: Call): Promise<Quote> {
   return {
     id: firm.id,
     hash,
-    anchor: { name: HOME, account: external.testAnchorAccount, simulated: true },
+    anchor: anchorInfo,
     fiat,
     fiatAmount: Number(cents(firm.buy_amount)),
     usdc: usdc.toString(),
     fee: firm.fee.total,
     rate: Number(firm.buy_amount) / Number(firm.sell_amount),
     expiresAt: firm.expires_at,
-    compared: rank([{ anchor: HOME, usdc: usdc.toString(), fee: firm.fee.total }, ...others]),
+    compared: rank([
+      { anchor: anchor.home, usdc: usdc.toString(), fee: firm.fee.total },
+      ...others,
+    ]),
   };
 }
 
@@ -166,8 +186,8 @@ async function prepare({ body }: Call) {
     quote: {
       id: locked.id,
       hash: quoteKey as string,
-      anchor: { name: HOME, account: external.testAnchorAccount, simulated: true },
-      fiat: "USD",
+      anchor: anchorInfo,
+      fiat: fiatOf(locked),
       fiatAmount: target,
       usdc: toUnits(locked.sell_amount, 7).toString(),
       fee: locked.fee.total,
@@ -181,6 +201,23 @@ async function prepare({ body }: Call) {
 }
 
 // ---------- payouts ----------
+
+/**
+ * The anchor's form, for the payee alone: it signs the payee in at the anchor.
+ * The payee's wallet key signs the request ID and the time.
+ */
+async function payeeForm(call: Call) {
+  const request = await knownRequest(call);
+  const wallet = formSigner(request.id, call.body);
+  if (corridor.payoutAccount(wallet) !== request.payee) {
+    throw new BadRequest("Only the payee can open the anchor's form", 403);
+  }
+  const job = jobs.get(request.id);
+  if (job?.state !== "needs_payee" || !job.form) {
+    throw new BadRequest("The payout is not waiting for the payee", 409);
+  }
+  return { form: job.form, anchor: job.anchor };
+}
 
 const payouts = new Payouts({
   cashOut: async (id) => {
@@ -355,12 +392,12 @@ async function health() {
       () => "unreachable",
     );
   const guard = await connect(corridor.deployment.contracts.priceGuard.id, relayerKey);
-  const [stellar, anchor, oracles] = await Promise.all([
+  const [stellar, anchorUp, oracles] = await Promise.all([
     check(server.getHealth()),
-    check(fetch(`https://${HOME}/sep38/info`, { signal: AbortSignal.timeout(5_000) })),
+    check(fetch(`${anchor.sep38}/info`, { signal: AbortSignal.timeout(5_000) })),
     check(read(guard, "check_peg", { asset: external.usdc })),
   ]);
-  return { stellar, anchor, oracles, router: corridor.router };
+  return { stellar, anchor: anchorUp, oracles, router: corridor.router };
 }
 
 // ---------- start ----------
@@ -409,6 +446,7 @@ const routes: Route[] = [
     },
   ],
   ["POST", new RegExp(`${REQUEST}/burn$`), reportBurn],
+  ["POST", new RegExp(`${REQUEST}/form$`), payeeForm],
   ["GET", new RegExp(`${REQUEST}/x402$`), payWithX402],
 ];
 

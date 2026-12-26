@@ -76,6 +76,12 @@ in the third quarter of 2025, against 6.36% worldwide and a UN target of 3%
 fee, the payee carries the exchange-rate risk. Corridor lets the payee set a floor, and pays out
 only above it.
 
+The first route we plan is the United States to Nigeria. There a family transfer is already cheap,
+about 2.72% (comparison sites citing the World Bank), so Corridor is not for that. It is for
+invoices: guides report that personal PayPal accounts in Nigeria cannot receive payments, and that
+Payoneer takes $4 under $400 plus up to 3.5% in the rate, about 4.8% on $300. The plan, with its
+sources and what is still missing, is in [docs/launch-us-nigeria.md](docs/launch-us-nigeria.md).
+
 <p align="center"><img src="docs/images/new-request.png" alt="New payment request: land 5.00 USD, never less than 4.95. The payer sends 6.25 USDC. Two anchors compared: testanchor.stellar.org quoted, anchor-sep-server-dev.stellar.org not usable" width="640"></p>
 
 <p align="center"><sub>The payee names what must land and a floor. Corridor quotes what the payer sends, and shows which anchors it compared.</sub></p>
@@ -116,6 +122,7 @@ Each row below is a real testnet transaction.
 | Rate fell below the floor: held, the payee keeps the USDC | [`d481b03e…`](https://stellar.expert/explorer/testnet/tx/d481b03e89c4b97233b6d84457b8c742554da0729462dca2d05b7f2fd4302bf9) |
 | Request made with a passkey: no wallet, no XLM | [`247e8783…`](https://stellar.expert/explorer/testnet/tx/247e8783a5d5f7f679e3f402de20628249eba3751404ad46e1e5cfd2fcd875bb) |
 | Its payout to the anchor | [`7904cf9a…`](https://stellar.expert/explorer/testnet/tx/7904cf9a73a00729a939eaac37d8531ea1a621318e5c49192761b9d6ae33d586) |
+| Payout through the anchor's own form, signed in with SEP-10 and a memo | [`5d672404…`](https://stellar.expert/explorer/testnet/tx/5d672404a26b87e61772d1ecd0c71d573ca14bd5d04c37dbe9dfb2fd359db6f0) |
 | An AI agent's USDC, sent with x402 | [`726028f4…`](https://stellar.expert/explorer/testnet/tx/726028f401f496beb77e3238303ed67161ae5e362f6140d41cf0943a434f9c65) |
 | The same payment settled through the router | [`13a4e9e9…`](https://stellar.expert/explorer/testnet/tx/13a4e9e9826e8413f20c4949c99583cc6a596e67373c70d8c0b928f2184fa555) |
 <!-- /steps -->
@@ -302,13 +309,20 @@ Not real, or not proven:
   above it.
 - **On testnet, one anchor can quote.** The comparison also asks the Stellar Development
   Foundation's development anchor, which takes its own USDC rather than Circle's, so the app lists
-  it with that reason. A real anchor's withdrawal form is for the payee to fill in, and the
-  automatic payout does not do that yet.
+  it with that reason.
+- **Real anchors are supported, and proven on the test anchor only.** An anchor without SEP-45
+  is signed in to with SEP-10, as one shared account with a memo for each payee, and the payout
+  then waits for the payee to fill in the anchor's own form (identity and bank details). The form
+  link goes only to the payee, who signs for it with the wallet key. `npm run payee-form -w cli`
+  runs this path live; there the script plays the payee and fills in the test form. The anchor is
+  set with `CASHOUT_ANCHOR`. The web app shows the waiting step but cannot open the form yet;
+  the Telegram bot sends it.
 - **No mainnet anchor is chosen yet.** `npm run mainnet-anchors -w cli -- <domain>` reads what
   an anchor publishes and says what Corridor still needs from it. The four we could reach on
   2026-12-25 (ngnc.online, mykobo.co, clpx.finance, api.anclap.com) issue their own coins instead
-  of taking Circle's USDC. None offers sign-in for contract accounts (SEP-45), which the payee's
-  smart account needs in order to withdraw. The first route will be the United States to
+  of taking Circle's USDC. With `--testnet` it checks testnet anchors: slimepay.com, a naira
+  anchor, passes, but on 2026-12-26 its quote server answered "no fresh exchange rate", and it
+  quotes for SEP-6 and SEP-31 rather than SEP-24. The first route will be the United States to
   Nigeria; [docs/launch-us-nigeria.md](docs/launch-us-nigeria.md) says why, which naira anchors we
   checked, and what is missing.
 
@@ -320,7 +334,7 @@ Not real, or not proven:
   payer. The router needs the payer's signature on its own call, and x402 signs a plain transfer.
 - **No audit, no mainnet deployment, no users yet.**
 
-## Run it
+## How to run
 
 You need Node 22.18 or later. For the contracts, also [rustup](https://rustup.rs) and
 [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.1.0. `make` is optional: each

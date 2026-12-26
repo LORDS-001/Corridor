@@ -86,10 +86,24 @@ the request at once. Each step is saved before the next, so a restart finishes o
 payment. A refund that may have been sent is left for a person to check, never sent twice. The
 service is its own facilitator, with a fee account that cannot be the intake account.
 
-**Anchors are chosen by what they publish.** An anchor is used only if its `stellar.toml` lists
-Circle's USDC on testnet, it quotes USDC to the payee's currency over SEP-38, it signs in contract
-accounts over SEP-45 with a contract the payout account accepts, and Corridor can complete its
-SEP-24 withdrawal for the payee. The usable ones are ranked by the USDC needed to land the amount.
+**Anchors are chosen by what they publish.** An anchor is usable if its `stellar.toml` lists
+Circle's USDC on testnet, it quotes USDC to the payee's currency over SEP-38, it offers SEP-24
+withdrawals, and Corridor can sign in. Payouts go through one of them, `CASHOUT_ANCHOR`; the
+others are listed with the reason they were not used.
+
+**Sign-in: as the payout account, or as a shared account with a memo.** Where an anchor offers
+SEP-45 with the web auth contract the payout account accepts, the payout account signs in as
+itself. Elsewhere the cash-out key signs in with SEP-10, with a memo derived from the payout
+account's address, so the anchor knows each payee as a separate customer. Either way the USDC
+leaves the payout account itself, and cashout_policy limits where it goes.
+
+**The anchor's form belongs to the payee.** A SEP-24 withdrawal opens a form at the anchor for KYC
+and bank details. At the test anchor, Corridor fills it in with test data. Anywhere else the job
+stops in `needs_payee` and is looked at every 30 seconds until the payee is done. The form's URL
+signs the payee in at the anchor, so request progress never includes it: `POST
+/v1/requests/<id>/form` returns it only to the wallet whose payout account the request pays,
+checked by an ed25519 signature over the request ID and the time. The policy is armed just before
+the payment, so a slow payee cannot leave an allowance waiting.
 
 **A payee needs no wallet.** A passkey can be the only owner of a payout account. The device signs
 each call, [webauthn_verifier](contracts/webauthn_verifier) checks the signature on the ledger, and

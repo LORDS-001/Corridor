@@ -115,6 +115,13 @@ export function legs({ request, receipt, events, progress }: Known, coin?: strin
       detail: "Made without a Corridor quote, so the USDC stays with the payee",
       state: "stopped",
     });
+  } else if (status === "Paid" && payout?.state === "needs_payee") {
+    route.push({
+      key: "payout",
+      title: "Waiting for the payee",
+      detail: "The payee fills in the anchor's form: identity and bank details, once",
+      state: "active",
+    });
   } else {
     const done = status === "CashedOut";
     const sent = payout?.payment;
