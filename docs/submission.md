@@ -66,14 +66,16 @@ chosen anchor.
 
 ## Next
 
-[Name the first corridor, for example "US to Nigeria", and the mainnet anchor, after checking that
-its SEP-24 `/info` lists Circle USDC for withdrawal.] Then an audit, a mainnet deployment, and the
-first payees from the interviews.
+The first route is the United States to Nigeria: Nigerian freelancers paid by US clients, who
+today lose to Payoneer's fees and rates or cannot receive through PayPal at all. No naira anchor
+passes Corridor's check yet, so the next steps are an anchor that takes Circle USDC and quotes
+naira, legal advice in both countries, an audit, and a pilot with 20 payees. The plan, with
+sources: docs/launch-us-nigeria.md.
 
 ## Video
 
-`npm run video -w web` records a captioned walk-through of the public app, about three minutes
-long, with a real payment. The file lands under `web/test-results/`. Watch it, add your voice if
+`npm run video -w web` records a captioned walk-through of the public app, about two and three-quarter minutes
+long, with a real payment and a card for the Telegram bot. The file lands under `web/test-results/`. Watch it, add your voice if
 you like, and upload it to YouTube. Its order:
 
 1. The problem, and the World Bank figure

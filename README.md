@@ -308,7 +308,9 @@ Not real, or not proven:
   an anchor publishes and says what Corridor still needs from it. The four we could reach on
   2026-12-25 (ngnc.online, mykobo.co, clpx.finance, api.anclap.com) issue their own coins instead
   of taking Circle's USDC. None offers sign-in for contract accounts (SEP-45), which the payee's
-  smart account needs in order to withdraw.
+  smart account needs in order to withdraw. The first route will be the United States to
+  Nigeria; [docs/launch-us-nigeria.md](docs/launch-us-nigeria.md) says why, which naira anchors we
+  checked, and what is missing.
 
 <p align="center"><img src="docs/images/mainnet-anchors.png" alt="npm run mainnet-anchors for ngnc.online, mykobo.co, clpx.finance and api.anclap.com: each does not list Circle USDC, has no SEP-45, no USDC withdrawal over SEP-24 and no SEP-38 quotes" width="760"></p>
 
