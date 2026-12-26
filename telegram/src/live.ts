@@ -22,9 +22,20 @@ export function liveBot(storePath: string, deliver: BotDeps["send"]) {
     console.log(JSON.stringify({ at: new Date().toISOString(), event, ...fields }));
 
   /** Each chat's own testnet key, made and funded with test XLM the first time. */
-  async function wallet(chat: number): Promise<Keypair> {
+  /** Wallets being made right now, so that two quick taps make one. */
+  const making = new Map<number, Promise<Keypair>>();
+  function wallet(chat: number): Promise<Keypair> {
     const saved = store.get(chat).secret;
-    if (saved) return Keypair.fromSecret(saved);
+    if (saved) return Promise.resolve(Keypair.fromSecret(saved));
+    let made = making.get(chat);
+    if (!made) {
+      made = newWallet(chat).finally(() => making.delete(chat));
+      making.set(chat, made);
+    }
+    return made;
+  }
+
+  async function newWallet(chat: number): Promise<Keypair> {
     const key = Keypair.random();
     await network.fundAddress(key.publicKey());
     store.update(chat, (r) => {

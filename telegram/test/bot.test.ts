@@ -54,6 +54,7 @@ function setup() {
     now: new Date("2026-12-26T08:00:30Z"),
     /** What the next submitted transaction fails with. */
     fail: undefined as Error | undefined,
+    hasAccount: true,
   };
   const tx = (name: string) => {
     calls.push(name);
@@ -70,7 +71,7 @@ function setup() {
       createRequest: () => tx("createRequest"),
       requestsOf: async () => (state.request ? [state.request] : []),
       payoutAccount: () => "CPAYOUT",
-      hasPayoutAccount: async () => true,
+      hasPayoutAccount: async () => state.hasAccount,
       createPayoutAccount: () => tx("createPayoutAccount"),
       paymentOptions: async () => [
         { chain: "stellar", coin: "USDC", contract: USDC, amount: "62500000", decimals: 7 },
@@ -107,6 +108,8 @@ function setup() {
       const name = (t as unknown as { name: string }).name;
       calls.push(`submit ${name}`);
       if (state.fail) throw state.fail;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      if (name === "createPayoutAccount") state.hasAccount = true;
       return {
         hash: "f".repeat(64),
         value: name === "createRequest" ? Buffer.from(ID, "hex") : undefined,
@@ -142,6 +145,13 @@ test("a request is made on the ledger, sent with its QR code, and watched", asyn
   assert.match(out.text, /5\.00 USD to land, never less than 4\.90 USD/);
   assert.match(out.text, /6\.25 USDC/);
   assert.deepEqual(Object.keys(store.get(CHAT).watching), [ID]);
+});
+
+test("two quick taps on /start set up one payout account", async () => {
+  const { bot, calls, state } = setup();
+  state.hasAccount = false;
+  await Promise.all([bot.message(CHAT, "/start"), bot.message(CHAT, "/start")]);
+  assert.deepEqual(calls, ["createPayoutAccount", "submit createPayoutAccount"]);
 });
 
 test("amounts that make no sense are refused with how to ask", async () => {

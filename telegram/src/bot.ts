@@ -109,6 +109,8 @@ export class Bot {
   readonly #deps: BotDeps;
   /** Buttons carry at most 64 bytes, so they name requests by a number. */
   readonly #refs: string[] = [];
+  /** Payout accounts being set up right now, so that two quick taps set up one. */
+  readonly #settingUp = new Map<number, Promise<Signer>>();
   #checking = false;
 
   constructor(deps: BotDeps) {
@@ -232,7 +234,16 @@ export class Bot {
   // ---------- the payee ----------
 
   /** The chat's wallet, with its payout account on the ledger. */
-  async #payee(chat: number) {
+  #payee(chat: number): Promise<Signer> {
+    let setUp = this.#settingUp.get(chat);
+    if (!setUp) {
+      setUp = this.#setUp(chat).finally(() => this.#settingUp.delete(chat));
+      this.#settingUp.set(chat, setUp);
+    }
+    return setUp;
+  }
+
+  async #setUp(chat: number) {
     const { corridor } = this.#deps;
     const key = await this.#deps.wallet(chat);
     if (!(await corridor.hasPayoutAccount(key.publicKey()))) {
