@@ -52,7 +52,7 @@ import { Asset, type Keypair, Operation, StrKey, scValToNative, xdr } from "@ste
 import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
 import { files } from "./files.ts";
-import { formSigner } from "./form.ts";
+import { provenAccount } from "./form.ts";
 import { BadRequest, type Call, type Route, serve } from "./http.ts";
 import { limiter } from "./limit.ts";
 import { Payouts } from "./payouts.ts";
@@ -204,12 +204,15 @@ async function prepare({ body }: Call) {
 
 /**
  * The anchor's form, for the payee alone: it signs the payee in at the anchor.
- * The payee's wallet key signs the request ID and the time.
+ * The payee's wallet key or passkey signs the request ID and the time.
  */
 async function payeeForm(call: Call) {
   const request = await knownRequest(call);
-  const wallet = formSigner(request.id, call.body);
-  if (corridor.payoutAccount(wallet) !== request.payee) {
+  const account = await provenAccount(request.id, call.body, {
+    payoutAccount: (wallet) => corridor.payoutAccount(wallet),
+    passkeyOf: (owner) => corridor.passkeyOf(owner),
+  });
+  if (account !== request.payee) {
     throw new BadRequest("Only the payee can open the anchor's form", 403);
   }
   const job = jobs.get(request.id);

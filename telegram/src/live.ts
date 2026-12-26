@@ -3,7 +3,7 @@
 import { requestChecks, runChecks } from "@corridor/cli/evidence.ts";
 import { external, loadDeployment, rpcUrl, send, submit } from "@corridor/cli/stellar.ts";
 import { haveUsdc } from "@corridor/cli/wallets.ts";
-import { Corridor } from "@corridor/sdk";
+import { Corridor, keyProof } from "@corridor/sdk";
 import { Asset, Keypair, Operation, rpc, scValToNative } from "@stellar/stellar-sdk";
 import QRCode from "qrcode";
 import { Bot, type BotDeps, type Signer } from "./bot.ts";
@@ -106,7 +106,7 @@ export function liveBot(storePath: string, deliver: BotDeps["send"]) {
     payeeForm: async (chat, id) => {
       const secret = store.get(chat).secret;
       if (!secret) return undefined;
-      return (await corridor.payeeForm(id, Keypair.fromSecret(secret))).form;
+      return (await corridor.payeeForm(id, keyProof(id, Keypair.fromSecret(secret)))).form;
     },
     verify: async (id) => runChecks(requestChecks(deployment, corridor, id)),
     send: deliver,

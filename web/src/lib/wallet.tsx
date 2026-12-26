@@ -1,6 +1,15 @@
 // Who is using the app: a Stellar wallet through Stellar Wallets Kit, a passkey
 // that owns a payout account, or a throwaway test wallet in this browser.
-import { fromHex, type Payee, submit, toHex } from "@corridor/sdk";
+import {
+  formDigest,
+  formMessage,
+  fromHex,
+  keyProof,
+  type Payee,
+  type PayeeProof,
+  submit,
+  toHex,
+} from "@corridor/sdk";
 import {
   Asset,
   Keypair,
@@ -41,6 +50,16 @@ export interface Wallet {
   disconnect(): void;
   /** Asks the wallet to sign, sends the transaction and waits for the ledger. */
   send(tx: Transaction): Promise<{ hash: string; value?: xdr.ScVal }>;
+  /** Signs that this wallet is the payee of request `id`, to open the anchor's form. */
+  prove(id: string): Promise<PayeeProof>;
+}
+
+/** A wallet's signed message, which wallets give as base64 or hex, as hex. */
+function signatureHex(signed: string): string {
+  if (/^[0-9a-f]{128}$/i.test(signed)) return signed.toLowerCase();
+  const bytes = Uint8Array.from(atob(signed), (c) => c.charCodeAt(0));
+  if (bytes.length !== 64) throw new Error("The wallet's signature is not one Stellar uses.");
+  return toHex(bytes);
 }
 
 /** Loaded on demand: most visitors never open the wallet picker. */
@@ -151,6 +170,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         });
         const signed = TransactionBuilder.fromXDR(signedTxXdr, Networks.TESTNET) as Transaction;
         return submit(corridor.network, signed);
+      },
+      async prove(id) {
+        if (!session) throw new Error("Connect a wallet first");
+        const at = Math.floor(Date.now() / 1_000);
+        if (session.kind === "test") return keyProof(id, testKey(), at);
+        if (session.kind === "passkey") {
+          const assertion = await signWith(session.id)(formDigest(id, at));
+          return { account: session.address, at, assertion: toHex(assertion) };
+        }
+        const k = await getKit();
+        k.setWallet(session.id);
+        const { signedMessage } = await k
+          .signMessage(formMessage(id, at), {
+            networkPassphrase: Networks.TESTNET,
+            address: session.address,
+          })
+          .catch(() => {
+            throw new Error(
+              "This wallet cannot sign a message. Open the form from the Telegram bot, or use Varial or xBull.",
+            );
+          });
+        return { wallet: session.address, at, signature: signatureHex(signedMessage) };
       },
     }),
     [session, open],

@@ -24,14 +24,38 @@ import {
   walletSalt,
 } from "./account.ts";
 import { quoteBurn, routes, type SourceName } from "./burn.ts";
-import { concat, fromHex, toHex } from "./bytes.ts";
+import { concat, fromHex, toHex, utf8 } from "./bytes.ts";
 import { landed, type Network, testnet } from "./network.ts";
 import { type PasskeyOwner, passkeySalt } from "./passkey.ts";
 
 export { fromHex, toHex } from "./bytes.ts";
 
-/** What a payee signs, with its wallet key, to open the anchor's form for request `id`. */
+/** What a payee signs, at time `at` (seconds), to open the anchor's form for request `id`. */
 export const formMessage = (id: string, at: number) => `corridor:form:${id}:${at}`;
+
+/** What a passkey signs instead: the message's SHA-256, as the WebAuthn challenge. */
+export const formDigest = (id: string, at: number) =>
+  new Uint8Array(hash(utf8(formMessage(id, at)) as Buffer));
+
+/**
+ * How a payee proves it is the payee. A wallet key signs `formMessage`, as is
+ * or the SEP-53 way that wallets sign messages; a passkey signs `formDigest`.
+ * Signatures and the assertion are lowercase hex.
+ */
+export type PayeeProof =
+  | { wallet: string; at: number; signature: string }
+  | { account: string; at: number; assertion: string };
+
+/** A proof signed with a wallet's secret key, as the Telegram bot and test wallets have. */
+export function keyProof(
+  id: string,
+  key: Keypair,
+  at = Math.floor(Date.now() / 1_000),
+): PayeeProof {
+  // Works in browsers too, which have no Buffer.
+  const signature = toHex(key.sign(utf8(formMessage(id, at)) as Buffer));
+  return { wallet: key.publicKey(), at, signature };
+}
 export { submit, TransactionFailed, testnet } from "./network.ts";
 export type { PasskeyOwner } from "./passkey.ts";
 
@@ -673,17 +697,11 @@ export class Corridor {
 
   /**
    * The anchor's form for a payout that waits on the payee: KYC and bank
-   * details, at the anchor. Only the payee may see it, so its wallet key signs.
+   * details, at the anchor. It signs the payee in there, so only the payee may
+   * have it: see `PayeeProof`.
    */
-  payeeForm = (id: string, wallet: Keypair) => {
-    const at = Math.floor(Date.now() / 1_000);
-    const signature = toHex(wallet.sign(Buffer.from(formMessage(id, at))));
-    return this.#call<{ form: string; anchor?: string }>(`/v1/requests/${id}/form`, {
-      wallet: wallet.publicKey(),
-      at,
-      signature,
-    });
-  };
+  payeeForm = (id: string, proof: PayeeProof) =>
+    this.#call<{ form: string; anchor?: string }>(`/v1/requests/${id}/form`, proof);
 
   /** Tries a held or delayed payout again. */
   cashOut = (id: string) => this.#call<Progress>(`/v1/requests/${id}/cashout`, {});

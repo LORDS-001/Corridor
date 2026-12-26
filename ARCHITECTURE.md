@@ -101,8 +101,9 @@ leaves the payout account itself, and cashout_policy limits where it goes.
 and bank details. At the test anchor, Corridor fills it in with test data. Anywhere else the job
 stops in `needs_payee` and is looked at every 30 seconds until the payee is done. The form's URL
 signs the payee in at the anchor, so request progress never includes it: `POST
-/v1/requests/<id>/form` returns it only to the wallet whose payout account the request pays,
-checked by an ed25519 signature over the request ID and the time. The policy is armed just before
+/v1/requests/<id>/form` returns it only to the payee, who signs the request ID and the time: a
+wallet key signs it as is (the bot) or the SEP-53 way (wallets in the app), and a passkey signs
+its hash as a WebAuthn challenge, checked against the key that owns the payout account. The policy is armed just before
 the payment, so a slow payee cannot leave an allowance waiting.
 
 **A payee needs no wallet.** A passkey can be the only owner of a payout account. The device signs

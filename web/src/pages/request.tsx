@@ -67,6 +67,8 @@ export default function RequestPage({ id }: { id: string }) {
   const wallet = useWallet();
   const [busy, setBusy] = useState<string>();
   const [failure, setFailure] = useState<unknown>();
+  /** The anchor's form, once the payee has signed for it. Never stored. */
+  const [form, setForm] = useState<string>();
   if (!data) {
     return (
       <div className="page stack">
@@ -96,6 +98,7 @@ export default function RequestPage({ id }: { id: string }) {
   };
   const payout = progress?.cashout?.state;
   const stuck = request.status === "Held" || payout === "delayed";
+  const waiting = request.status === "Paid" && payout === "needs_payee";
   return (
     <div className="page stack loose">
       <div className="stack tight">
@@ -114,6 +117,35 @@ export default function RequestPage({ id }: { id: string }) {
         </div>
         <div className="stack loose">
           {request.status === "Open" && <Share id={id} />}
+          {waiting && (
+            <div className="card stack">
+              <h2>The anchor needs your details</h2>
+              <p className="muted">
+                Once, before it pays you: who you are and where to send the money. You fill in the
+                anchor's own form, so Corridor never sees them. The payout goes on by itself when
+                you are done.
+              </p>
+              {!mine ? (
+                <p className="muted">Connect the payee's wallet or passkey to open the form.</p>
+              ) : form ? (
+                <a href={form} target="_blank" rel="noreferrer" className="btn primary">
+                  Open the anchor's form
+                </a>
+              ) : (
+                <Button
+                  kind="primary"
+                  busy={busy === "form" && "Waiting for your signature"}
+                  onClick={() =>
+                    act("form", async () =>
+                      setForm((await corridor.payeeForm(id, await wallet.prove(id))).form),
+                    )
+                  }
+                >
+                  Sign to get the form
+                </Button>
+              )}
+            </div>
+          )}
           {stuck && (
             <div className="card stack">
               <h2>

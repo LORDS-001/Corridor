@@ -313,10 +313,11 @@ Not real, or not proven:
 - **Real anchors are supported, and proven on the test anchor only.** An anchor without SEP-45
   is signed in to with SEP-10, as one shared account with a memo for each payee, and the payout
   then waits for the payee to fill in the anchor's own form (identity and bank details). The form
-  link goes only to the payee, who signs for it with the wallet key. `npm run payee-form -w cli`
-  runs this path live; there the script plays the payee and fills in the test form. The anchor is
-  set with `CASHOUT_ANCHOR`. The web app shows the waiting step but cannot open the form yet;
-  the Telegram bot sends it.
+  link goes only to the payee, who signs for it: in the app with the wallet or the passkey, or
+  through the Telegram bot. `npm run payee-form -w cli` runs this path live, and so does a
+  browser test for a wallet and for a passkey (`web/e2e/payee-form.spec.ts`, which says how to
+  run it). There the test plays the payee and fills in the test anchor's form. The anchor is set
+  with `CASHOUT_ANCHOR`.
 - **No mainnet anchor is chosen yet.** `npm run mainnet-anchors -w cli -- <domain>` reads what
   an anchor publishes and says what Corridor still needs from it. The four we could reach on
   2026-12-25 (ngnc.online, mykobo.co, clpx.finance, api.anclap.com) issue their own coins instead
