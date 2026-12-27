@@ -1,6 +1,6 @@
 # DoraHacks submission
 
-Text to paste into the BUIDL form. Lines in [brackets] are for you to fill in before submitting.
+Text to paste into the BUIDL form.
 
 ## Name
 
@@ -30,8 +30,6 @@ a floor. Corridor quotes it through a Stellar anchor and puts the request on the
 opens a link and pays in USDC on Stellar, Base, Ethereum or Arc, or in another dollar coin. One
 Soroban transaction checks the payment, swaps if needed, delivers exactly the amount and returns
 the change. Corridor then cashes it out through the anchor, but only above the payee's floor.
-
-[What payees told us: number of interviews, the pattern, one quote.]
 
 ## How it uses Stellar
 
