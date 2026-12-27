@@ -8,6 +8,9 @@
  *
  * Needs an ElevenLabs key, in ELEVENLABS_API_KEY or in .corridor/elevenlabs-key (git-ignored),
  * and the same ffmpeg as video:finish. ELEVENLABS_VOICE picks another voice by its id.
+ *
+ * The whole video, picture and voice together, then plays SPEED times faster: 1.25 unless set.
+ * captions-voiced.srt has the captions timed for it.
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -35,6 +38,7 @@ if (!key) throw new Error(`No ElevenLabs key: set ELEVENLABS_API_KEY or write it
 const voice = process.env.ELEVENLABS_VOICE ?? "EXAVITQu4vr4xnSDxMaL";
 const model = process.env.ELEVENLABS_MODEL ?? "eleven_multilingual_v2";
 const ffmpeg = process.env.FFMPEG ?? "ffmpeg";
+const speed = Number(process.env.SPEED ?? 1.25);
 
 const ms = (t: string) => {
   const [h, m, s] = t.replace(",", ".").split(":").map(Number);
@@ -83,18 +87,26 @@ for (const cue of cues) {
   clips.push(file);
 }
 
-/** Starts each line with its caption; speeds it up, by a quarter at most, to end before the next. */
+/**
+ * Starts each line with its caption, or just after the line before if that one is still going.
+ * A line is sped up by a tenth at most to end before the next caption; past that it runs on,
+ * and the next line waits for it.
+ */
+let free = 0;
 const parts = cues.map((cue, i) => {
-  const room = (cues[i + 1]?.start ?? total) - cue.start - 150;
+  const start = Math.max(cue.start, free);
+  const room = (cues[i + 1]?.start ?? total) - start - 150;
   const said = length(clips[i]);
-  const tempo = Math.min(1.25, Math.max(1, said / room));
-  if (said / tempo > room + 50)
-    console.log(`runs ${Math.round(said / tempo - room)} ms long: ${cue.text}`);
-  return `[${i + 1}:a]atempo=${tempo.toFixed(3)},adelay=${cue.start}|${cue.start}[a${i}]`;
+  const tempo = Math.min(1.1, Math.max(1, said / room));
+  free = start + said / tempo + 150;
+  if (start > cue.start + 50)
+    console.log(`starts ${Math.round(start - cue.start)} ms late: ${cue.text}`);
+  return `[${i + 1}:a]atempo=${tempo.toFixed(3)},adelay=${Math.round(start)}|${Math.round(start)}[a${i}]`;
 });
 const graph = [
   ...parts,
-  `${cues.map((_, i) => `[a${i}]`).join("")}amix=inputs=${cues.length}:normalize=0,volume=1.0[voice]`,
+  `${cues.map((_, i) => `[a${i}]`).join("")}amix=inputs=${cues.length}:normalize=0,atempo=${speed}[voice]`,
+  `[0:v]setpts=PTS/${speed},fps=30[video]`,
 ].join(";\n");
 writeFileSync(join(dir, "voice-graph.txt"), graph);
 
@@ -111,11 +123,15 @@ execFileSync(
     "-filter_complex_script",
     join(dir, "voice-graph.txt"),
     "-map",
-    "0:v",
+    "[video]",
     "-map",
     "[voice]",
     "-c:v",
-    "copy",
+    "libx264",
+    "-preset",
+    "slow",
+    "-crf",
+    "18",
     "-c:a",
     "aac",
     "-b:a",
@@ -126,4 +142,15 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
-console.log(out);
+const stamp = (t: number) => {
+  const r = Math.round(t);
+  const pad = (n: number, w = 2) => String(Math.floor(n)).padStart(w, "0");
+  return `${pad(r / 3_600_000)}:${pad((r / 60_000) % 60)}:${pad((r / 1000) % 60)},${pad(r % 1000, 3)}`;
+};
+writeFileSync(
+  join(dir, "captions-voiced.srt"),
+  cues
+    .map((c, i) => `${i + 1}\n${stamp(c.start / speed)} --> ${stamp(c.end / speed)}\n${c.text}\n`)
+    .join("\n"),
+);
+console.log(`${out}\nplays ${speed} times faster: ${(total / speed / 1000).toFixed(1)} s`);

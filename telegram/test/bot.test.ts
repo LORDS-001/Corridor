@@ -118,7 +118,7 @@ function setup() {
     topUp: async (_k, coin, amount) => {
       calls.push(`topUp ${coin} ${amount}`);
     },
-    rates: async () => ({ source: "exchangerate-api.com", rates: { NGN: 1532.5, KES: 129.1 } }),
+    rates: async () => ({ source: "exchangerate-api.com", rates: { CAD: 1.3724, KES: 129.1 } }),
     qr: async () => new Uint8Array([1, 2, 3]),
     payeeForm: async (chat) => (chat === CHAT ? "https://anchor.test/form?token=t" : undefined),
     verify: async () => [
@@ -255,7 +255,7 @@ test("prices show what the contracts accept, the anchor, and labelled reference 
   assert.match(text, /⚠️ Off its peg: tPYUSD \$0\.9700 \(test coin\)/);
   assert.match(text, /To land 5\.00 USD the payer sends 6\.25 USDC/);
   assert.match(text, /reference rates from exchangerate-api\.com, not a quote/);
-  assert.match(text, /NGN 1,532\.5/);
+  assert.match(text, /CAD 1\.37/);
 });
 
 test("daily prices go out once, at the chosen hour", async () => {

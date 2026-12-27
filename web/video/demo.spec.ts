@@ -106,6 +106,9 @@ const STYLE = `
   @keyframes rise { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
   @keyframes grow { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: none } }
   @keyframes pulse { 50% { opacity: .35 } }
+  @keyframes draw { to { stroke-dashoffset: 0 } }
+  .e { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif }
+  .box { background: #16161c; border: 1px solid #2a2833; border-radius: 18px; padding: 30px }
   .in { opacity: 0; animation: rise 700ms ease forwards }
   .gold { color: #fdda24 }
   .lilac { color: #a594f9 }
@@ -161,32 +164,127 @@ test("Corridor demo", async ({ page, context, baseURL }, info) => {
     if (!set()) document.addEventListener("DOMContentLoaded", set);
   }, ZOOM);
 
-  // 1. The hook. An illustrative scenario, and labelled as one.
+  // 1. The problem, as a story. Every frame is marked as an illustrative scenario. The bank's
+  // markup, 3%, sits inside the range Canada's Financial Consumer Agency reports: 1% to 4%.
+  const tag = '<div class="tag">Illustrative scenario</div>';
   await card(
     page,
-    `<div class="tag">Illustrative scenario</div>
+    `${tag}
+    <div style="width:1100px;height:430px;position:relative">
+      <svg viewBox="0 0 1100 430" width="1100" height="430" style="position:absolute;inset:0">
+        <path d="M 230 215 Q 550 -60 870 215" fill="none" stroke="#6e56cf" stroke-width="4" stroke-dasharray="10 12"/>
+        <g><circle r="20" fill="#fdda24"/><text y="8" text-anchor="middle" font-size="22" font-weight="700" fill="#161616">$</text>
+          <animateMotion dur="2.6s" repeatCount="indefinite" path="M 230 215 Q 550 -60 870 215"/></g>
+      </svg>
+      <div class="in" style="position:absolute;left:80px;top:230px;width:300px;text-align:center">
+        <div class="e" style="font-size:88px">🏢</div>
+        <div style="font-size:28px;font-weight:700">Her client</div>
+        <div class="muted" style="font-size:20px">A startup in Austin, Texas</div></div>
+      <div class="in" style="animation-delay:.7s;position:absolute;left:720px;top:230px;width:300px;text-align:center">
+        <div class="e" style="font-size:88px">👩‍💻</div>
+        <div style="font-size:28px;font-weight:700">Maya</div>
+        <div class="muted" style="font-size:20px">Freelance designer in Toronto</div></div>
+    </div>`,
+    0,
+  );
+  await caption(
+    page,
+    "Meet Maya, a freelance designer in Toronto. Her client is a startup in Austin, Texas, and pays in US dollars.",
+  );
+  await card(
+    page,
+    `${tag}
     <div style="display:flex;gap:56px;align-items:center">
-      <div class="in" style="width:420px;background:#16161c;border:1px solid #2a2833;border-radius:18px;padding:32px">
-        <div class="muted" style="font-size:18px">Invoice #014 · client in the US</div>
-        <div style="font-size:26px;margin:10px 0 24px">Website redesign</div>
-        <div style="font-size:64px;font-weight:700">$500.00</div>
-        <div class="in" style="animation-delay:1.6s;margin-top:22px;font-size:22px;color:#7ee2a8">✓ Paid by the client</div>
+      <div class="in box" style="width:470px">
+        <div class="muted" style="font-size:17px;letter-spacing:1px">INVOICE #014 · MAYA, TORONTO</div>
+        <div style="font-size:23px;margin:12px 0 2px">To: a startup in Austin, Texas</div>
+        <div style="font-size:23px;margin:0 0 22px">Brand identity, three weeks</div>
+        <div style="font-size:62px;font-weight:700">US$2,000</div>
+        <div class="muted" style="font-size:20px;margin-top:6px">Due in 30 days</div>
+        <div class="in" style="animation-delay:1.2s;margin-top:16px;font-size:22px;color:#7ee2a8">✓ Sent</div>
       </div>
-      <div class="in muted" style="animation-delay:3.2s;font-size:56px">→</div>
-      <div class="in" style="animation-delay:3.8s;width:420px;background:#16161c;border:1px solid #2a2833;border-radius:18px;padding:32px">
-        <div class="muted" style="font-size:18px">Your bank account in Lagos</div>
-        <div style="font-size:26px;margin:10px 0 24px">Lands after fees and exchange</div>
-        <div class="gold" style="font-size:64px;font-weight:700;animation:pulse 1.6s infinite">₦ ?</div>
-        <div style="margin-top:22px;font-size:22px" class="muted">You find out when it arrives</div>
+      <div class="in" style="animation-delay:2s;width:430px">
+        <div class="muted" style="font-size:21px">At today's rate, 1.3720</div>
+        <div class="gold" style="font-size:66px;font-weight:700">≈ C$2,744</div>
+        <div style="font-size:23px;margin-top:14px"><span class="e">🏠</span> Rent and bills, planned around it</div>
       </div>
     </div>`,
     0,
   );
   await caption(
     page,
-    "Imagine you're a Nigerian freelancer. A client abroad sends you $500. How much actually lands in your account? You find out only after it arrives.",
+    "She invoices 2,000 US dollars. At today's rate that's about 2,744 Canadian dollars, and she plans her rent around it.",
   );
-  await caption(page, "What if you decided what lands before your client even pays?");
+  await card(
+    page,
+    `${tag}
+    <div style="width:1000px">
+      <div class="in" style="font-size:32px;font-weight:700">Thirty days, waiting to be paid</div>
+      <div class="in muted" style="font-size:20px;margin:4px 0 14px">Canadian dollars for one US dollar</div>
+      <svg viewBox="0 0 1000 330" width="1000" height="330">
+        <line x1="0" y1="310" x2="1000" y2="310" stroke="#2a2833" stroke-width="2"/>
+        <path d="M 20 70 L 120 88 L 220 76 L 320 130 L 420 118 L 520 170 L 620 158 L 720 214 L 820 204 L 970 252"
+          fill="none" stroke="#a594f9" stroke-width="5" stroke-linejoin="round"
+          stroke-dasharray="1400" stroke-dashoffset="1400" style="animation:draw 3.6s ease forwards .4s"/>
+        <circle cx="20" cy="70" r="10" fill="#fdda24"/>
+        <text x="40" y="52" fill="#fff" font-size="24">Invoice sent: 1.3720</text>
+        <g style="opacity:0;animation:rise .6s ease forwards 3.9s">
+          <circle cx="970" cy="252" r="10" fill="#ff8a80"/>
+          <text x="960" y="292" fill="#fff" font-size="24" text-anchor="end">Paid on day 30: 1.3450</text></g>
+      </svg>
+    </div>`,
+    0,
+  );
+  await caption(page, "Thirty days later, the client pays. By then the US dollar has slipped.");
+  await card(
+    page,
+    `${tag}
+    <div style="display:flex;gap:60px;align-items:center">
+      <div class="in" style="width:400px;background:#f4f4f7;color:#111;border-radius:30px;padding:28px;box-shadow:0 0 0 10px #24232c">
+        <div style="font-size:16px;color:#666"><span class="e">🏦</span> Your bank · Chequing</div>
+        <div style="font-size:22px;font-weight:700;margin:18px 0 6px">Deposit: wire from the US</div>
+        <div style="font-size:18px;color:#444">USD 2,000.00 converted at 1.3047</div>
+        <div style="font-size:46px;font-weight:700;margin-top:14px">+ C$2,609.40</div>
+        <div style="font-size:17px;color:#666;margin-top:12px">Fees: C$0.00</div>
+      </div>
+      <div class="in" style="animation-delay:1.6s;width:540px">
+        <div class="muted" style="font-size:21px">The market rate that day: 1.3450</div>
+        <div style="font-size:26px;margin:6px 0 20px">That would have been C$2,690.00</div>
+        <div style="font-size:58px;font-weight:700;color:#ff8a80">C$80.60</div>
+        <div style="font-size:25px">kept in the rate. No fee on the statement.</div>
+        <div class="muted" style="font-size:16px;margin-top:22px">Canadian banks' conversion markups: about 1% to 4% above the market rate. Financial Consumer Agency of Canada</div>
+      </div>
+    </div>`,
+    0,
+  );
+  await caption(
+    page,
+    "Her bank converts at its own rate, about 3% below the market. Nothing shows as a fee. It's hidden in the rate.",
+  );
+  await card(
+    page,
+    `${tag}
+    <div style="text-align:center">
+      <div class="in" style="display:flex;gap:90px;justify-content:center">
+        <div><div class="muted" style="font-size:22px">She planned on</div><div style="font-size:62px;font-weight:700">C$2,744</div></div>
+        <div><div class="muted" style="font-size:22px">What landed</div><div style="font-size:62px;font-weight:700">C$2,609</div></div>
+      </div>
+      <div class="in" style="animation-delay:1.2s;font-size:88px;font-weight:800;color:#ff8a80;margin-top:26px">−C$135</div>
+      <div class="in" style="animation-delay:2s;font-size:28px;margin-top:6px">and she found out only after it arrived</div>
+    </div>`,
+    0,
+  );
+  await caption(
+    page,
+    "She planned on 2,744 Canadian dollars. 2,609 landed, and she found out only after it arrived.",
+  );
+  await card(
+    page,
+    `<div class="in" style="max-width:1000px;text-align:center;font-size:54px;font-weight:700;line-height:1.25">
+      What if Maya decided what lands, <span class="gold">before</span> her client pays?</div>`,
+    0,
+  );
+  await caption(page, "What if Maya decided what lands, before her client even pays?");
 
   // 2. Corridor.
   await card(
@@ -208,14 +306,14 @@ test("Corridor demo", async ({ page, context, baseURL }, info) => {
   await page.goto("/app/new");
   await caption(
     page,
-    "The payee needs no wallet app. Here we use a test wallet, made in the browser.",
+    "Here's Maya's side, live on testnet, with a small amount. She needs no wallet app: a test wallet is made in the browser.",
     3500,
   );
   await page.getByRole("button", { name: "Try it with a test wallet" }).click();
   await page.getByRole("button", { name: "Create the account" }).click();
   const amount = page.getByLabel("You want to land");
   await fast(() => expect(amount).toBeVisible());
-  await caption(page, "This makes the payee's account on Stellar. Corridor pays the network fees.");
+  await caption(page, "This makes her account on Stellar. Corridor pays the network fees.");
   await zoom(amount);
   await amount.fill("");
   await amount.pressSequentially("5.00", { delay: 160 });
@@ -225,11 +323,11 @@ test("Corridor demo", async ({ page, context, baseURL }, info) => {
   await floor.pressSequentially("4.95", { delay: 160 });
   await caption(
     page,
-    "The payee sets the amount to land, 5 dollars, and a floor: never less than 4.95.",
+    "She sets the amount that must land, 5 dollars, and a floor: never less than 4.95.",
   );
   await caption(
     page,
-    "On testnet the payout is in US dollars, through a test anchor. Naira is the next step.",
+    "On testnet the payout is in US dollars, through a test anchor. Canadian dollars are the next step.",
   );
   await unzoom(page);
   await page.getByRole("button", { name: "Create request" }).click();
@@ -240,7 +338,7 @@ test("Corridor demo", async ({ page, context, baseURL }, info) => {
   const id = page.url().split("/").at(-1) as string;
   await caption(
     page,
-    "The amount and the floor are written to the ledger. The payee shares the link with the client.",
+    "The amount and the floor are written to the ledger. She sends the link to her client.",
   );
 
   // 4. The client pays, in a fresh browser.
@@ -250,7 +348,7 @@ test("Corridor demo", async ({ page, context, baseURL }, info) => {
     sessionStorage.clear();
   });
   await page.goto(`/pay/${id}`);
-  await caption(page, "The client opens the link, in a fresh browser with its own test wallet.");
+  await caption(page, "Her client opens the link, in a fresh browser with its own test wallet.");
   await page.getByRole("button", { name: "Try it with a test wallet" }).click();
   const pay = page.getByRole("button", { name: /^Pay .* USDC$/ });
   await fast(() => expect(pay).toBeEnabled());
@@ -354,9 +452,9 @@ test("Corridor demo", async ({ page, context, baseURL }, info) => {
       <div class="in" style="flex:1;animation-delay:.6s">
         <div class="gold" style="font-size:30px;font-weight:700;margin-bottom:18px">○ Planned</div>
         ${[
-          "Naira payouts, through a Nigerian anchor",
+          "Canadian-dollar payouts, through a Canadian anchor",
           "An audit, legal advice, then mainnet",
-          "A pilot with 20 Nigerian freelancers",
+          "A pilot with 20 Canadian freelancers",
         ]
           .map((l) => `<div style="font-size:22px;margin:0 0 12px">${l}</div>`)
           .join("")}
@@ -364,7 +462,10 @@ test("Corridor demo", async ({ page, context, baseURL }, info) => {
     </div>`,
     0,
   );
-  await caption(page, "Today it runs on testnet and pays out US dollars. Naira payouts come next.");
+  await caption(
+    page,
+    "Today it runs on testnet and pays out US dollars. Canadian-dollar payouts come next.",
+  );
 
   // 7. The close.
   await card(

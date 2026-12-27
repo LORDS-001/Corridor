@@ -80,7 +80,7 @@ test("README screenshots", async ({ page, context, baseURL }) => {
   const checked = run("npm run verify");
   const tested = run("npm test");
   const anchors = run(
-    "npm run -s mainnet-anchors -w cli -- ngnc.online mykobo.co clpx.finance api.anclap.com",
+    "npm run -s mainnet-anchors -w cli -- stablecorp.ca mykobo.co clpx.finance api.anclap.com",
   );
 
   // The landing page.
@@ -233,7 +233,7 @@ test("README screenshots", async ({ page, context, baseURL }) => {
   await terminal(
     page,
     "mainnet-anchors.png",
-    "npm run mainnet-anchors -w cli -- ngnc.online mykobo.co clpx.finance api.anclap.com",
+    "npm run mainnet-anchors -w cli -- stablecorp.ca mykobo.co clpx.finance api.anclap.com",
     (await anchors).trim().split("\n"),
     "What four mainnet anchors publish, read just now",
   );

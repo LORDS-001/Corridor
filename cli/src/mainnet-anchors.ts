@@ -8,7 +8,7 @@
 // anchors against testnet USDC instead.
 //
 //   node src/mainnet-anchors.ts example.com other.example
-//   node src/mainnet-anchors.ts --testnet slimepay.com
+//   node src/mainnet-anchors.ts --testnet testanchor.stellar.org
 import { Networks, StellarToml } from "@stellar/stellar-sdk";
 import { external } from "./stellar.ts";
 
@@ -18,7 +18,7 @@ export const MAINNET_USDC = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K
 const TIMEOUT_MS = 10_000;
 
 export interface Fit {
-  /** Currencies the anchor quotes from Circle USDC, such as "NGN". */
+  /** Currencies the anchor quotes from Circle USDC, such as "CAD". */
   currencies: string[];
   /** What is missing for Corridor's flow. Empty when nothing is. */
   missing: string[];

@@ -25,8 +25,8 @@ of it was written from 2026-12-20, inside the submission window. Runs on testnet
 are not audited.
 
 On testnet the payout lands in US dollars, because the one test anchor that can quote pays out
-only USD. On mainnet the same flow lands naira, shillings or pesos through an anchor that pays out
-that currency. Corridor already reads each anchor's published terms and says which ones it can
+only USD. On mainnet the same flow lands Canadian dollars, euros or pesos through an anchor that
+pays out that currency. Corridor already reads each anchor's published terms and says which ones it can
 use.
 
 **Try it:** [corridor-production-c111f86c.up.railway.app](https://corridor-production-c111f86c.up.railway.app). Choose **Try it with a test
@@ -70,17 +70,18 @@ until it arrives: fees and rates come off along the way, and the client often ho
 different chain. Corridor turns this around. The payee says what must land, and the app works out
 what the payer sends.
 
-It matters most where fees are highest. Sending $200 to Sub-Saharan Africa cost 8.46% on average
-in the third quarter of 2025, against 6.36% worldwide and a UN target of 3%
-([World Bank, Remittance Prices Worldwide](https://remittanceprices.worldbank.org)). On top of the
-fee, the payee carries the exchange-rate risk. Corridor lets the payee set a floor, and pays out
-only above it.
+Often the cost is not a fee at all but the exchange rate, and on top of it the payee carries the
+risk that the rate moves. Corridor lets the payee set a floor, and pays out only above it.
 
-The first route we plan is the United States to Nigeria. There a family transfer is already cheap,
-about 2.72% (comparison sites citing the World Bank), so Corridor is not for that. It is for
-invoices: guides report that personal PayPal accounts in Nigeria cannot receive payments, and that
-Payoneer takes $4 under $400 plus up to 3.5% in the rate, about 4.8% on $300. The plan, with its
-sources and what is still missing, is in [docs/launch-us-nigeria.md](docs/launch-us-nigeria.md).
+The first route we plan is the United States to Canada: Canadian freelancers paid by US clients.
+In 2023, 2,652,600 people in Canada were self-employed
+([Statistics Canada](https://www.statcan.gc.ca/o1/en/app/6375-study-experiences-self-employed-workers-canada-2023)).
+Canada's Financial Consumer Agency found that banks' conversion markups typically run about 1% to
+4% above the mid-market rate, built into the rate rather than shown as a fee
+([FCAC](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html)).
+Corridor shows the anchor's fee and rate in the quote, and lets the payee name the Canadian
+dollars that must land. The plan, with its sources and what is still missing, is in
+[docs/launch-us-canada.md](docs/launch-us-canada.md).
 
 <p align="center"><img src="docs/images/new-request.png" alt="New payment request: land 5.00 USD, never less than 4.95. The payer sends 6.25 USDC. Two anchors compared: testanchor.stellar.org quoted, anchor-sep-server-dev.stellar.org not usable" width="640"></p>
 
@@ -257,7 +258,8 @@ the test USDC it needs with test XLM. Set `CORRIDOR_SECRET_KEY` to use your own 
 - **Hear what happens.** The payee is told when a request is paid, when the money lands, when a
   payout is held at the floor (with a button to try again) and when a link closes unpaid.
 - **Prices every day.** `/prices` shows what the price guard accepts now, read from its two
-  oracles, the anchor's quote, and reference rates for naira, shillings, cedis, rand and more.
+  oracles, the anchor's quote, and reference rates for Canadian dollars, shillings, cedis, rand
+  and more.
   `/daily 8` sends them at 08:00 UTC.
 - **Check it.** `/verify <link>` runs the same checks as `npm run verify -- --id`, from the
   public ledger. `/lab` lists the attack lab.
@@ -319,17 +321,16 @@ Not real, or not proven:
   run it). There the test plays the payee and fills in the test anchor's form. The anchor is set
   with `CASHOUT_ANCHOR`.
 - **No mainnet anchor is chosen yet.** `npm run mainnet-anchors -w cli -- <domain>` reads what
-  an anchor publishes and says what Corridor still needs from it. The four we could reach on
-  2026-12-25 (ngnc.online, mykobo.co, clpx.finance, api.anclap.com) issue their own coins instead
-  of taking Circle's USDC. With `--testnet` it checks testnet anchors: slimepay.com, a naira
-  anchor, passes, but on 2026-12-26 its quote server answered "no fresh exchange rate", and it
-  quotes for SEP-6 and SEP-31 rather than SEP-24. The first route will be the United States to
-  Nigeria; [docs/launch-us-nigeria.md](docs/launch-us-nigeria.md) says why, which naira anchors we
-  checked, and what is missing.
+  an anchor publishes and says what Corridor still needs from it. On 2026-12-27, stablecorp.ca,
+  which issues QCAD, a Canadian-dollar coin, published no stellar.toml, and the three others we
+  could reach (mykobo.co, clpx.finance, api.anclap.com) do not take Circle's USDC. With
+  `--testnet` it checks testnet anchors. The first route will be the United States to Canada;
+  [docs/launch-us-canada.md](docs/launch-us-canada.md) says why, which Canadian anchors we checked,
+  and what is missing.
 
-<p align="center"><img src="docs/images/mainnet-anchors.png" alt="npm run mainnet-anchors for ngnc.online, mykobo.co, clpx.finance and api.anclap.com: each does not list Circle USDC, has no SEP-45, no USDC withdrawal over SEP-24 and no SEP-38 quotes" width="760"></p>
+<p align="center"><img src="docs/images/mainnet-anchors.png" alt="npm run mainnet-anchors for stablecorp.ca, mykobo.co, clpx.finance and api.anclap.com: stablecorp.ca's stellar.toml did not load; the other three do not list Circle USDC, do not withdraw USDC over SEP-24 and give no SEP-38 quotes" width="760"></p>
 
-<p align="center"><sub>What those four anchors publish, read on 2026-12-25.</sub></p>
+<p align="center"><sub>What those four anchors publish.</sub></p>
 - **x402 payments pass through Corridor.** The agent's USDC lands in the service's intake
   account, which pays the request a few seconds later. The receipt names that account as the
   payer. The router needs the payer's signature on its own call, and x402 signs a plain transfer.

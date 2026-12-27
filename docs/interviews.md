@@ -1,11 +1,12 @@
 # Payee interviews
 
-The first route is the United States to Nigeria ([plan](launch-us-nigeria.md)), so talk to three
-to five Nigerians who are paid by clients abroad: freelancers, remote contractors, small exporters.
-Fifteen minutes each is enough, on a call, a voice note or in chat.
+The first route is the United States to Canada ([plan](launch-us-canada.md)), so talk to three
+to five people in Canada who are paid by clients in the US: freelancers, remote contractors, small
+exporters. Fifteen minutes each is enough, on a call, a voice note or in chat.
 
-Where to find them: freelancer and remote-work groups on WhatsApp, Telegram and X, Upwork and
-Fiverr sellers you know, and friends of friends. Do not pay them or promise them anything.
+Where to find them: freelancer and remote-work groups on LinkedIn, Slack, Discord and Reddit,
+Upwork and Fiverr sellers you know, and friends of friends. Do not pay them or promise them
+anything.
 
 ## Before you start
 
@@ -26,30 +27,32 @@ next?", then wait.
 
 **The last payment, step by step**
 
-2. Tell me about the last time a client abroad paid you. From the invoice to naira in your bank,
-   which apps or accounts did the money pass through?
-3. How much did the client send, and how much naira did you end up with? Do you know what it cost
-   you along the way?
-4. When did you know how much naira you would get: when you sent the invoice, when the money
-   arrived, or only when you converted it?
+2. Tell me about the last time a US client paid you. From the invoice to Canadian dollars in your
+   bank, which apps or accounts did the money pass through?
+3. How many US dollars did the client send, and how many Canadian dollars did you end up with? Do
+   you know what it cost you along the way, including the exchange rate?
+4. When did you know how many Canadian dollars you would get: when you sent the invoice, when the
+   money arrived, or only when you converted it?
 5. Has a payment ever arrived smaller than you expected, or late, or been held? What happened,
    and what did you do?
 
-**Dollars into naira**
+**US dollars into Canadian dollars**
 
-6. How do you turn dollars into naira today, for example Payoneer, Grey, Geegpay, Raenest, a
-   domiciliary account, or selling to someone? Why that way? What does it cost you?
-7. Do you ever keep the dollars and convert later? When, and why?
+6. How do you turn US dollars into Canadian dollars today, for example your bank, a US-dollar
+   account, PayPal, Wise or Payoneer? Why that way? Do you compare its rate with the mid-market
+   rate?
+7. Do you ever keep the US dollars and convert later? When, and why?
 
 **Stablecoins**
 
 8. Has a client ever offered or asked to pay you in USDC or another stablecoin? What happened?
-9. Have you ever sold USDC or USDT for naira? How, and did anything go wrong?
+9. Have you ever sold USDC or another stablecoin for Canadian dollars? How, and did anything go
+   wrong?
 
 **Identity checks**
 
-10. Which payment apps have asked for your BVN, NIN or other ID? Did any check stop you or slow
-    you down?
+10. Which payment apps have asked for ID or your tax details? Did any check stop you or slow you
+    down?
 
 **Their rule**
 
@@ -59,18 +62,18 @@ next?", then wait.
 
 12. Show the app, or describe it: "You send your client a link. You say how much must land, and a
     minimum. The client pays in dollars or a stablecoin from any of several networks. If the rate
-    would give you less than your minimum, nothing is converted and you keep the dollars." Then
-    ask: would you send this link to your next client? What would stop you?
+    would give you less than your minimum, nothing is converted and you keep the US dollars."
+    Then ask: would you send this link to your next client? What would stop you?
 
     Say plainly that the demo runs on a test network and pays out US dollars at a test anchor;
-    naira payouts are the plan, not built.
+    Canadian-dollar payouts are the plan, not built.
 13. What would you expect to pay for this? (Ask it open first. Only then: "Would half a percent of
     each payment, shown before the client pays, be fair?")
 14. Who else should I talk to?
 
 ## Notes, one table row per person
 
-| First name, city | Work | Paid by, usual amount | How they get naira today | Cost or loss they mentioned | Would they use it? What would stop them? | Price they named | Quote (with permission) |
+| First name, city | Work | Paid by, usual amount | How they get Canadian dollars today | Cost or loss they mentioned | Would they use it? What would stop them? | Price they named | Quote (with permission) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | |
 

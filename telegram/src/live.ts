@@ -65,7 +65,7 @@ export function liveBot(storePath: string, deliver: BotDeps["send"]) {
   }
 
   let rates: { at: number; value: { source: string; rates: Record<string, number> } } | undefined;
-  const CURRENCIES = ["NGN", "KES", "GHS", "ZAR", "UGX", "EUR", "GBP", "INR", "PHP", "MXN", "BRL"];
+  const CURRENCIES = ["CAD", "KES", "GHS", "ZAR", "UGX", "EUR", "GBP", "INR", "PHP", "MXN", "BRL"];
 
   /** Reference rates, fetched at most once an hour. Not a quote: anchors set their own. */
   async function referenceRates() {

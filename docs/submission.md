@@ -22,8 +22,8 @@ Get paid from anywhere. Land the exact amount.
 
 Freelancers and small exporters who are paid from abroad find out what they received only after
 it arrives. Fees and exchange rates come off along the way, and the client often holds dollars on
-another blockchain. Sending $200 to Sub-Saharan Africa costs 8.46% on average (World Bank,
-Q3 2025).
+another blockchain. In Canada, banks build a markup of about 1% to 4% into the exchange rate,
+where it does not show as a fee (Financial Consumer Agency of Canada).
 
 Corridor turns this around. The payee names the amount that must land, in their own currency, and
 a floor. Corridor quotes it through a Stellar anchor and puts the request on the ledger. The payer
@@ -66,11 +66,11 @@ chosen anchor.
 
 ## Next
 
-The first route is the United States to Nigeria: Nigerian freelancers paid by US clients, who
-today lose to Payoneer's fees and rates or cannot receive through PayPal at all. No naira anchor
-passes Corridor's check yet, so the next steps are an anchor that takes Circle USDC and quotes
-naira, legal advice in both countries, an audit, and a pilot with 20 payees. The plan, with
-sources: docs/launch-us-nigeria.md.
+The first route is the United States to Canada: Canadian freelancers paid by US clients, who
+today pay for the conversion in the rate and learn the Canadian amount only when it lands. No
+anchor that pays out Canadian dollars passes Corridor's check yet, so the next steps are an anchor
+that takes Circle USDC and quotes Canadian dollars, legal advice in both countries, an audit, and
+a pilot with 20 payees. The plan, with sources: docs/launch-us-canada.md.
 
 ## Video
 
@@ -78,9 +78,13 @@ sources: docs/launch-us-nigeria.md.
 real testnet payment. It lands under `web/test-results/` with `captions.srt`, for YouTube, and
 `voiceover.md`, the same lines with their times, to read over it. `npm run video:finish -w web`
 fast-forwards the waits for the ledger, labelled on screen, and makes the MP4; `npm run video:voice
--w web` reads the captions aloud with an ElevenLabs voice. Its scenes:
+-w web` reads the captions aloud with an ElevenLabs voice and plays the whole video 1.25 times
+faster. Its scenes:
 
-1. The hook: a $500 invoice and an unknown naira amount, labelled as an illustrative scenario
+1. The problem, as an illustrated story marked "Illustrative scenario": Maya, a designer in
+   Toronto, invoices a client in Austin US$2,000, expects about C$2,744, and gets C$2,609 after
+   the rate slips and her bank keeps about 3% in the rate (inside the 1% to 4% that Canada's
+   Financial Consumer Agency reports)
 2. Corridor's logo and tagline
 3. The payee makes an account with a test wallet and asks for 5 USD, with a floor of 4.95
 4. The payer opens the link in a fresh browser and pays; the receipt

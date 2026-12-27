@@ -6,7 +6,7 @@ import { external } from "../src/stellar.ts";
 
 const USDC = `stellar:USDC:${MAINNET_USDC}`;
 
-/** An anchor with everything Corridor needs, paying out naira and shillings. */
+/** An anchor with everything Corridor needs, paying out Canadian dollars and euros. */
 const ready = (): StellarToml.Api.StellarToml => ({
   NETWORK_PASSPHRASE: Networks.PUBLIC,
   CURRENCIES: [{ code: "USDC", issuer: MAINNET_USDC }],
@@ -17,11 +17,11 @@ const ready = (): StellarToml.Api.StellarToml => ({
   ANCHOR_QUOTE_SERVER: "https://anchor.example/sep38",
 });
 const withdraws = { withdraw: { USDC: { enabled: true } } };
-const quotes = [USDC, "iso4217:NGN", "iso4217:KES"];
+const quotes = [USDC, "iso4217:CAD", "iso4217:EUR"];
 
 test("an anchor with every piece is ready, and lists its currencies", () => {
   assert.deepEqual(mainnetFit(ready(), withdraws, quotes), {
-    currencies: ["NGN", "KES"],
+    currencies: ["CAD", "EUR"],
     missing: [],
   });
 });
@@ -33,7 +33,7 @@ test("each missing piece is named", () => {
       [{ ...ready(), NETWORK_PASSPHRASE: Networks.TESTNET }, withdraws, quotes],
       /public/,
     ],
-    ["own coin", [{ ...ready(), CURRENCIES: [{ code: "NGNC" }] }, withdraws, quotes], /Circle/],
+    ["own coin", [{ ...ready(), CURRENCIES: [{ code: "QCAD" }] }, withdraws, quotes], /Circle/],
     ["SEP-10", [{ ...ready(), WEB_AUTH_ENDPOINT: undefined }, withdraws, quotes], /SEP-10/],
     ["no key", [{ ...ready(), SIGNING_KEY: undefined }, withdraws, quotes], /SEP-10/],
     ["no account", [{ ...ready(), ACCOUNTS: [] }, withdraws, quotes], /ACCOUNTS/],
@@ -44,7 +44,7 @@ test("each missing piece is named", () => {
     ],
     ["USDC off", [ready(), { withdraw: { USDC: { enabled: false } } }, quotes], /withdraw USDC/],
     ["no SEP-38", [{ ...ready(), ANCHOR_QUOTE_SERVER: undefined }, withdraws, quotes], /SEP-38/],
-    ["other USDC", [ready(), withdraws, ["iso4217:NGN"]], /quote Circle USDC/],
+    ["other USDC", [ready(), withdraws, ["iso4217:CAD"]], /quote Circle USDC/],
   ];
   for (const [name, args, reason] of cases) {
     const { missing } = mainnetFit(...args);
@@ -66,13 +66,13 @@ test("--testnet checks against testnet USDC", () => {
     NETWORK_PASSPHRASE: Networks.TESTNET,
     CURRENCIES: [{ code: "USDC", issuer: external.usdcIssuer }],
   };
-  assert.deepEqual(mainnetFit(toml, withdraws, [usdc, "iso4217:NGN"], TESTNET), {
-    currencies: ["NGN"],
+  assert.deepEqual(mainnetFit(toml, withdraws, [usdc, "iso4217:CAD"], TESTNET), {
+    currencies: ["CAD"],
     missing: [],
   });
   assert.match(mainnetFit(toml, withdraws, quotes).missing.join(), /public network/);
 });
 
 test("without Circle USDC quotes, no currency counts", () => {
-  assert.deepEqual(mainnetFit(ready(), withdraws, ["iso4217:NGN"]).currencies, []);
+  assert.deepEqual(mainnetFit(ready(), withdraws, ["iso4217:CAD"]).currencies, []);
 });
