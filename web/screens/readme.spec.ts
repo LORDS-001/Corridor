@@ -171,7 +171,12 @@ test("README screenshots", async ({ page, context, baseURL }) => {
     await page.waitForTimeout(1500);
     // From who paid to the arrival on Stellar: the part this image is about.
     const top = await page.getByText("Paid to", { exact: true }).boundingBox();
-    const end = await page.getByText("Anchor payout", { exact: true }).boundingBox();
+    // The step after the arrival on Stellar: a payout, or none when the request had no quote.
+    const end = await page
+      .getByRole("list", { name: "Settlement steps" })
+      .getByRole("listitem")
+      .last()
+      .boundingBox({ timeout: 30_000 });
     const card = await page.locator("main").getByText("Receipt").first().boundingBox();
     if (top && end && card) {
       await page.screenshot({
