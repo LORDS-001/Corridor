@@ -13,6 +13,7 @@
     "e2e": "playwright test",
     "video": "playwright test -c video.config.ts",
     "video:finish": "node video/finish.ts",
+    "video:voice": "node video/voice.ts",
     "screens": "playwright test -c screens.config.ts"
   },
   "dependencies": {

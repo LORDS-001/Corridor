@@ -76,7 +76,9 @@ sources: docs/launch-us-nigeria.md.
 
 `npm run video -w web` records a captioned walk-through of the public app at 1920 by 1080, with a
 real testnet payment. It lands under `web/test-results/` with `captions.srt`, for YouTube, and
-`voiceover.md`, the same lines with their times, to read over it. Its scenes:
+`voiceover.md`, the same lines with their times, to read over it. `npm run video:finish -w web`
+fast-forwards the waits for the ledger, labelled on screen, and makes the MP4; `npm run video:voice
+-w web` reads the captions aloud with an ElevenLabs voice. Its scenes:
 
 1. The hook: a $500 invoice and an unknown naira amount, labelled as an illustrative scenario
 2. Corridor's logo and tagline
