@@ -29,6 +29,8 @@ only USD. On mainnet the same flow lands Canadian dollars, euros or pesos throug
 pays out that currency. Corridor already reads each anchor's published terms and says which ones it can
 use.
 
+**Watch it:** [the demo video on YouTube](https://youtu.be/stwjvabJ9Pg), 2:45.
+
 **Try it:** [corridor-production-c111f86c.up.railway.app](https://corridor-production-c111f86c.up.railway.app). Choose **Try it with a test
 wallet**: there is nothing to install or fund. Or in Telegram:
 [@CorridorStellarBot](https://t.me/CorridorStellarBot), and send `/start`.
