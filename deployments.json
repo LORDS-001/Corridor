@@ -183,19 +183,19 @@
     },
     {
       "step": "create request paid in USDC",
-      "hash": "8417782301c2ddaf6e5cb190a9ee96c71d38f082d89dee1b5ba2ccc2d7456401"
+      "hash": "48366165aeb26707e23f9098bb18bf60ead89e3d38f47bbc90c1dc26038b5973"
     },
     {
       "step": "pay request in USDC",
-      "hash": "322b00ae1846a06cf60653af077ec6151955f04ef0eeb5b1413a2430253ab2c0"
+      "hash": "2a43dc01db8a7ba718152973263097b57053fdec8e5fd7aa6dc2cb62cff78730"
     },
     {
       "step": "create request paid in tPYUSD",
-      "hash": "494a2605a9741a55561b1f6150889e0dc1ca357a19c765869bd40a4cbaf167d8"
+      "hash": "499fc6922beb996a7753c1d886de89a6548b1631005a1c9d1c6bc07e7390687c"
     },
     {
       "step": "pay request in tPYUSD",
-      "hash": "73ef6e1ea15b0503b0dd0adb6c932761baa077d7cab70cfa2773e815048855a9"
+      "hash": "971f00f3ca749b1bfceec53548158548327a806d7a509d5f6c82ae1cf45962a0"
     }
   ],
   "attacks": [
@@ -204,210 +204,212 @@
       "attack": "Pay with a coin trading at $0.95",
       "error": "PegBroken",
       "code": 101,
-      "hash": "b6cd77cea60864b21260aa53474973e67b8ec11712771f9855873e1829a776fe"
+      "hash": "0c55ba3ef0b7a6b35cb042a1dafd2e96df3c6d169b456c6429befa44a2eb12c5"
     },
     {
       "id": "A2",
       "attack": "Pay while an oracle price is stale",
       "error": "StaleOracle",
       "code": 102,
-      "hash": "b0266dba0292518d994f90acbe17c58d268082ea40e098f8f095037d0748518d"
+      "hash": "1d8f13355a1b5b9f27474743f7607f302e0dbd29a335afaf45fec5073ede354c"
     },
     {
       "id": "A3",
       "attack": "Pay while the oracles disagree",
       "error": "QuorumFailed",
       "code": 103,
-      "hash": "d2a5d56417dfb6bf1ff06b3ba21545073020d5e7528d659df5a7e1744b387500"
+      "hash": "d2484e20e6ea723debd8c209fe1dd0db47f56d1a80b4ed37a2df713f091964b2"
     },
     {
       "id": "A4",
       "attack": "Pay through a manipulated pool",
       "error": "RateDeviation",
       "code": 104,
-      "hash": "26d3407482048d1407c27848c55c11b654eaa25e7d5e5adc56331cb2c9bed1df"
+      "hash": "aac93a160fd9218fc96197d04b36053003a264927d2e7bceefe5efc316d605f7"
     },
     {
       "id": "A5",
       "attack": "Take a swap below the payer's minimum",
       "error": "SlippageExceeded",
       "code": 10,
-      "hash": "ad9be54f77c860171571c06c208e83f8a8473429167d53fa01b8c1711c21c19f"
+      "hash": "e9b9b26b7cbf143ee83843693c6eb7f5fdbe3a994cefbb16de7509e3feb61b08"
     },
     {
       "id": "A6",
       "attack": "Pay after the deadline",
       "error": "RequestExpired",
       "code": 5,
-      "hash": "2e226d8e3349f11dc5d5a5b590535d380133524685dd615ede351c990a4c1e42"
+      "hash": "f103121979bb4ce357bb303c1117ea8c83c36a13df4ff41c774ed031f8cc67bc"
     },
     {
       "id": "A7",
       "attack": "Pay a request that is already paid",
       "error": "NotOpen",
       "code": 7,
-      "hash": "0c46baf0dfb1548d623d997d7d09b0f98ff9371d0080013ea53b063b108b768d"
+      "hash": "cce998c70963d4d818efd308dd382cb5b3582e994d3634e7def9127a45580c19"
     },
     {
       "id": "A8",
       "attack": "Underpay by the smallest possible unit",
       "error": "InsufficientPayment",
       "code": 9,
-      "hash": "27541c3f6fdceff10332ff54a67f5d9b443e35671782daa555d27599f7f6a803"
+      "hash": "0fc0db1d4a26b4ce6fb5a8f669e101dd385294b335d2b690215c0afc1400362e"
     },
     {
       "id": "A9",
       "attack": "Pay with a coin that is not allowed",
       "error": "AssetNotAllowed",
       "code": 8,
-      "hash": "93c068c0987e8b2f78937224008122a0b7b086a4d44ba4ea14eab8c4a188cbb2"
+      "hash": "120d1f9d2105d57560952fa8f5230b0afd0a2820d3b5a8ff8ab3bae3da3fbde5"
     },
     {
       "id": "A10",
       "attack": "Replay a CCTP payment",
       "error": "MessageUsed",
       "code": 11,
-      "hash": "9493613d676aff30eecac58816ab215d5bc0992611b5ce22774f83d7783ad5fa"
+      "hash": "c2bc8f0240316d7684195905354d6fa5f88f7245c8900869dcbca1f80e6bcf56"
     },
     {
       "id": "A11",
       "attack": "Settle with CCTP money sent elsewhere",
       "error": "WrongRecipient",
       "code": 12,
-      "hash": "7be41f0b25defc0431d6c0082c9e2199b6430902d50dc7d2f714c6c6206d5914"
+      "hash": "489f88a83cc005a3e9d94396576e4842d4821e38916c771ece8d01171578b88b"
     },
     {
       "id": "A12",
       "attack": "Expire an open request early",
       "error": "NotExpired",
       "code": 6,
-      "hash": "7cb0b29bafcaa07dff0803bfd5ee30e30123b0782871eb0c399c11a35a188c35"
+      "hash": "7070f2b6b3031befd735cc146186af1e05f81bd882eeb6e2d9be2d1d184f43cc"
     },
     {
       "id": "A13",
       "attack": "Pay while the router is paused",
       "error": "Paused",
       "code": 1,
-      "hash": "7c78d854f141f8ce83346d1363308c551e5a81f16c79f31f64ffb0c2757a4ff8"
+      "hash": "5fafcc4b8fae01e8ef49fb31275d8f69f0772f8466867fdb1326789d93574368"
     },
     {
       "id": "A14",
       "attack": "Cash out to an anchor the payee did not choose",
       "error": "AnchorNotAllowed",
       "code": 201,
-      "hash": "402b2fb2ff075e38e4c40fa7fa26d5f61b43ffa27eb0c0f129deff3b5838706a"
+      "hash": "62462113a386b2815a13455ac58f1e1be2863a7c2f77c0bb7235d1e83cb55a76"
     },
     {
       "id": "A15",
       "attack": "Cash out more than the request paid",
       "error": "OverLimit",
       "code": 202,
-      "hash": "7e24c155ad1ff89338f1a38f03f220a1003a119be8c051c7d09c880d64770842"
+      "hash": "d9737af8d485422bb9ce1c9dd5374ac8584a7b1c1405c7b3e1d0ffa89e2e7bc7"
     },
     {
       "id": "A16",
       "attack": "Cash out after the rate fell below the floor",
       "error": "Held",
-      "hash": "7679a7febfad2f8e5c54ac5a1464dc6a3c51feaf2b5b3abd56238f747bc91c02"
+      "hash": "baf88ce2ce72dfb4a6442f0c8dd850e65c7cb97d0e4dedfe77ea5a85dbe8a1f2"
     }
   ],
   "cctp": [
     {
-      "source": "base",
-      "outcome": "settled",
-      "request": "a10e79edc5d1a08491b7395801f1b2c50eea0392114a0dbb3a021b8eefea53e0",
-      "burn": "0x45071227a4dbedcc91006f93a254fdcc63dfae447d97897a718c6eede6ec8712",
-      "relay": "83d93f26505f1a853c70348420697dce561e91d4a6465480fac16328f1bb6721"
-    },
-    {
       "source": "arc",
       "outcome": "settled",
-      "request": "51a254dedcf3047b756a9cbc404e5a8bf86e4aacb036a7deed9f57a166337c26",
-      "burn": "0x593d9cdede8b4ced65252bed2ebbd8154e1eada1b81986633c1c455901ed5fc2",
-      "relay": "888f028e5654199f5802bf034d81ec0279e1834961609ed93f72f0d979a6b6e2"
+      "request": "764499202cbac3451e2f669571f34ae9cf093a553027f9f11eceab734fd6a891",
+      "burn": "0x3b9fc12569ee96c89ffa8fe0e59c01e88c5630bd28247f6c8ad30f226f90691c",
+      "relay": "d17743df1e59900a1fa1a1b63cb797f2955b9c70469b9763a09ebedfa04040ec"
     },
     {
       "source": "base",
-      "outcome": "refunded",
-      "request": "7b6fa4dd7d372f6ebefc6dce5fd96eb4c299b99a3ff8ad9b34f68d50547fa36a",
-      "burn": "0xf3e15442d8e1a4852d6cd9f0df82cc58ee3b288b6065099490decca8d8376689",
-      "relay": "08e5df75ebb2050e8df5da68d99741ea3101851c736f8562c9be6320dee4ffdc"
+      "outcome": "settled",
+      "request": "050340f0348e5e46df7bb0885a543fe77811572a7e183b9054eb9ce3921e493a",
+      "burn": "0xe7c6f241161fd8a8e701b638c05a5c2d184a5b0794374357a7008f332b2047ac",
+      "relay": "d04ab810d771c74e63fed466a02bede85d40cab692c63a4550dd978d142c09da"
     },
     {
       "source": "arc",
       "outcome": "refunded",
-      "request": "9c7b7488f8701156c15b7af9d1d456268e88640d0baca5adb9525cc92cf17036",
-      "burn": "0x70604dddedb83d9f089e6ae2602882c22eaf4fc9182184926293848103452496",
-      "relay": "f60a570c73ce02c4b012a246be98ad25a8432694df7071807e8593064e754db9"
+      "request": "944bf487a697f1154d5e4a5a4e85a0a19f84996b50cf1248bcb5cb27db43d19c",
+      "burn": "0x8d907b423a3635d64225ae046871567d53ab7c7aa78e4599aac16d8343f1d6f8",
+      "relay": "c3f358002cc25ddd04422d8ed3c1407c04c8619b2ab169a75d9f917182b8396b"
+    },
+    {
+      "source": "base",
+      "outcome": "refunded",
+      "request": "6b9620d7fdfedc1aae53e235664ed3db24415c5cce4783be1c67cff794810623",
+      "burn": "0x687f60380e857d0237faec824a421c2bf5e3fd594df19b3a3aa03504e2545ea9",
+      "relay": "336128b38e9e76a8658393509c72f4c2e22117b46fb5805bdf3f6e7d9d424c88"
     },
     {
       "source": "ethereum",
       "outcome": "settled",
-      "request": "0cb4b444fb0577d0535f2801681f3379cab127a1e81d15dc7f5e802f71ab2580",
-      "burn": "0xb5edd58847deeab4c8d3c626fb23a984566003eb073eedad0285d57cb5232724",
-      "relay": "e27cd4c2824e0301149fb46c301b6b7c68ac0016cf839a4a92644c256b32e4a1"
+      "request": "3ae2bf84cab4243b0e8e4e9c2b9aee92041ca7c91ef46a01eea9f0e3a7034614",
+      "burn": "0x66bd5bf314f377b6b6c406d2a6b772fa969f332a2e41af12505a47d47be52728",
+      "relay": "77fda837d475c1268c40c3d03df554814707ad9de04ac25e7ef348b0014a30e3"
     },
     {
       "source": "ethereum",
       "outcome": "refunded",
-      "request": "7e099701484f5212bbd05c772465b6e5a84549eb46d692e99c634049c658b0ef",
-      "burn": "0x1631ba73e1f91815b9f579c694d905cbea76d63aab9a6ae81b68715464b9e238",
-      "relay": "ee1edd762a5244c973b9799d43d07817d289d7930f171ceffeaea004a2150b9b"
+      "request": "38efc55ad00dc5772f96b96706672cdb71ed07ef9b5c3b093ebad804624df00b",
+      "burn": "0x523c40e30441fd012fb5b385592a1bbd30c9f9c1b3e29ee0b052b1040a8717b2",
+      "relay": "f0bd22b33f3caf0a228133e95710589198caba740f552e3f0bcba2b80e726ac2"
     }
   ],
   "cashouts": [
     {
       "outcome": "landed",
-      "request": "0abfa4aa93a4123acc8faf96edcccbd00336e5763842b81808272abff62a9acf",
-      "created": "ff3a24df556568cf8fcf62617872bf7809288f68c1bae9fa28103fe8023de4ac",
-      "paid": "6b2002b6ea0d0488c172b956354efb13d6e31e9b52bb8b9c2817afa2c620b641",
-      "quote_id": "952d1170-2743-4752-a899-e1f96b3b875f",
+      "request": "9c93d40e3a437703881b7765d86e5285a0b9a2c83228d77cb1af28991a11bf63",
+      "created": "2a07c4d65d22bfb2cd1f1c68e275a95cf46cf2b80056a483775cd945185338c4",
+      "paid": "2c3085dc4c62f7c0757b93d2a71aa0899dd26364ba2cc691a027dc39bc1cccc7",
+      "quote_id": "c89865c9-3ea6-48c2-a8ee-46dba67a6a69",
       "quoted": "8.5714",
       "anchor_paid": "9.0",
-      "anchor_transaction": "d5076514-15d4-49a2-862a-097d2255b059",
-      "payout": "7ffa6316268f3783df81cc98a3454a5e4f66b7d25114416c2f988bc21ced8feb",
-      "recorded": "593c362109cafbaa752137ccebce2607a5e0ee2a1c0149b89a0a06602b50e326"
+      "anchor_transaction": "93917c48-4b11-42fb-a77a-08611ef1bc9a",
+      "payout": "436e2d538236828b5ef2194fbb07f1adbec97e71e32ecaaa8bb2cdd67330077c",
+      "recorded": "920cf82b2fd895ec262551e9bca32a6cc9994da2d664d9d6a15854e4170cca2c"
     },
     {
       "outcome": "held",
-      "request": "87b02129636a528035b3deee5dfedc10a6ae2e5ed819e030f00f55747d9d7144",
-      "created": "53936d2a6046f25245a141a901f2303dc3afabd091fa79884646fa5c2d375d59",
-      "paid": "9b888f83465c88947ab50fa030394325772640d713a1165bb15cd5cbb72d0a7f",
+      "request": "4470c05a76e6afb372cb8ca5a4c66a7233e15bf1af5a90e49e37db827f78b5df",
+      "created": "f29649f846bd850d57f69039cd0009d94a775239aedc895fb0110a6b70f490b0",
+      "paid": "f05ea4b05860e75d2cbe95c36ecba14ad33919aff0b8abb3f59399ab4ba730d3",
       "floor_cents": "858",
       "requoted": "8.5714",
-      "held": "d481b03e89c4b97233b6d84457b8c742554da0729462dca2d05b7f2fd4302bf9"
+      "held": "727e5aff96981b485735bc1662f5576555934aa919ccfeb7dbe09c5dbfb044e2"
     },
     {
       "outcome": "passkey",
-      "request": "bff9c08680caa25b3419695166a9adaf4e8c834cb51826ea64cd22c42d5441ad",
-      "account": "CAJ4M5XERBL7QM6JHBWEGO7DZI2ATSL5UDHIFVDHRLTLRFUB3BEW5VFM",
-      "setup": "bea49d643a61e0b3880c182c659b9f8eff975fcffb02ad01c1c78b9cdd1f1861",
-      "created": "247e8783a5d5f7f679e3f402de20628249eba3751404ad46e1e5cfd2fcd875bb",
-      "paid": "064f7a0f7e1ef4cb90cd251efc7e0074501939ae2b0979875c6044a4e3ff5933",
-      "payout": "7904cf9a73a00729a939eaac37d8531ea1a621318e5c49192761b9d6ae33d586",
-      "recorded": "b5c8921b32580a646fa422893a7198f5ff2c4d5589ab6d76411ef467a207e1fe"
+      "request": "5c44e3cc978b51cc126fa0a78dc1e3785549a7b5384dc4a4f0263700d3b71262",
+      "account": "CD6U62MU66T65OP3GFX3ZHMUKZQ7CMARV3VAKUFENCN4OAFA4FUEBBQE",
+      "setup": "f106c6be4bdfe9f37258f8959975dd3e723c7c52b6272079d5e2d80171e8b252",
+      "created": "487d1eec04be5ae6823013d7b6ee15ab71d81cf214979292d5bc844bbd907582",
+      "paid": "e4502e7dc6fc05e21f10066896fa2509eea8cab23f8ce6d69246fdeac28c5e80",
+      "anchor_paid": "9.0",
+      "anchor_transaction": "f8f6f32b-338d-4175-bb0e-112e993f1592",
+      "payout": "e172fc1fd63fc13521972d795229bbe2338b4dc04c1e3e03fe98ecfe6ed82ed5",
+      "recorded": "3db2a321812b1736689c7c314db222f803287ca44fc1b5da1d563fe06a2e7f89"
     },
     {
       "outcome": "payee_form",
-      "request": "bd9d7765b464e901fa70823b289aa5e084a1092ebfcf6a9773089ffbb6ffffb8",
-      "created": "1fda7d3fa61735dea01b1d5ffaed43545d5c29ca936630e917368ade19632e2c",
-      "paid": "2ea5ead392c8fc2ae08298ef27d5afc2ab02729c5752f9bc3dc9c562bbca3fa0",
+      "request": "c977f10594178eaa57bd9365d665377c261dec5f89a0c6359b29066a63195dae",
+      "created": "6e595d5c05bffb0f78679286936661ab9f8d0038a7307755caa492d4dd65e1f1",
+      "paid": "3b1eece696700d107bbcee12559465df88f1212922624d196d9524eb1f44e2b6",
       "sign_in": "SEP-10",
       "memo": "4280030461730352443",
-      "quote_id": "84566166-2a56-42dd-a11b-1e12807e1931",
+      "quote_id": "09cf8e66-f047-42e5-bb61-78005198b3aa",
       "quoted": "8.5714",
       "anchor_paid": "9.0",
-      "anchor_transaction": "b00a3784-b3b4-4cd4-9126-1d39df1ebccc",
-      "payout": "5d672404a26b87e61772d1ecd0c71d573ca14bd5d04c37dbe9dfb2fd359db6f0",
-      "recorded": "43e46b23f30660f9d43b62ed18d95310c2783424ea3abc84ee61839bfc00723c"
+      "anchor_transaction": "9540ceef-fd56-492c-b220-32056f8666bb",
+      "payout": "ad82e44ed932c8d58a1a1a96010c26db064e51c2f5dd88123a006a92025b699d",
+      "recorded": "184c169b0126395d3216b0103f11361121dda81b2caf56b519fc57a686534907"
     }
   ],
   "x402": {
-    "request": "37269ca8e125ab6ceb0327dafd49803e4f30d19b2c9544b2427a3406c147dad0",
+    "request": "390b7d4f91f9f0dd8a582464b5e4c9f6b7171158167e9c7ebc46e84085189d1a",
     "payer": "GDY2C3I4O5MFIXHZWBUVRP6RNIC6H5QOSGDTRSNC5TCHR4X2RHPVIZBM",
     "intake": "GCYCIUGXJ4VSR56OFRZJU2SHY2DB45J3HEYH64CAWD7YCK5FEWKQCYLH",
-    "created": "27b02ac235c6e3a7613b6f27c552849a0da6f5a8373917e61161f38f961a4f5f",
-    "transfer": "726028f401f496beb77e3238303ed67161ae5e362f6140d41cf0943a434f9c65",
-    "payment": "13a4e9e9826e8413f20c4949c99583cc6a596e67373c70d8c0b928f2184fa555"
+    "created": "4ed55fd0954936a1ba2f5a54d6ba7bc2fb9ea61ec3a2fd0038ab9c6d7cf59251",
+    "transfer": "38d9e8e8b00dc4eb45348dc523674bb2131d5dcae3eacb98ee64d37a08c9418b",
+    "payment": "47828fc9fe5cd50232cdd3951cdd42d19bfec85d32f78d9330afdafc3260912e"
   }
 }
