@@ -74,16 +74,15 @@ sources: docs/launch-us-nigeria.md.
 
 ## Video
 
-`npm run video -w web` records a captioned walk-through of the public app, about two and three-quarter minutes
-long, with a real payment and a card for the Telegram bot. The file lands under `web/test-results/`. Watch it, add your voice if
-you like, and upload it to YouTube. Its order:
+`npm run video -w web` records a captioned walk-through of the public app at 1920 by 1080, with a
+real testnet payment. It lands under `web/test-results/` with `captions.srt`, for YouTube, and
+`voiceover.md`, the same lines with their times, to read over it. Its scenes:
 
-1. The problem, and the World Bank figure
-2. The payee makes an account with a test wallet, asks for 5 USD with a floor, and sees the anchor
-   comparison
-3. The request page: the link, the QR code, x402 for agents
-4. The payer opens the link in a fresh browser and pays
-5. The receipt, then the cash-out through the anchor
-6. A receipt for a payment from Base, through CCTP
-7. The attack lab
-8. `npm run verify`, run during the recording, and the result
+1. The hook: a $500 invoice and an unknown naira amount, labelled as an illustrative scenario
+2. Corridor's logo and tagline
+3. The payee makes an account with a test wallet and asks for 5 USD, with a floor of 4.95
+4. The payer opens the link in a fresh browser and pays; the receipt
+5. The floor: a real request whose payout was held, because the anchor's re-quote fell below it
+6. The proof: the payment on Stellar Expert, the attack lab, and `npm run verify`, run during the
+   recording
+7. What works today and what is planned, then the logo again

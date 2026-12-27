@@ -11,6 +11,8 @@ interface Evidence {
     payout?: string;
     anchor_transaction?: string;
     anchor_paid?: string;
+    floor_cents?: string;
+    requoted?: string;
   }[];
   attacks: { id: string; attack: string; error: string; code?: number; hash: string }[];
 }

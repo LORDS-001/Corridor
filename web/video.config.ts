@@ -14,8 +14,9 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     channel: process.env.PW_CHANNEL,
     baseURL: process.env.E2E_URL ?? "https://corridor-production-c111f86c.up.railway.app",
-    viewport: { width: 1280, height: 720 },
+    // The script zooms the page 1.5 times, so it is laid out as at 1280 by 720.
+    viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 1,
-    video: { mode: "on", size: { width: 1280, height: 720 } },
+    video: { mode: "on", size: { width: 1920, height: 1080 } },
   },
 });
